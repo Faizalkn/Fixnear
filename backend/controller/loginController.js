@@ -128,4 +128,129 @@ const loginPostData = async (req, res, next) => {
   }
 };
 
-module.exports = { loginPostData };
+const refreshTokenPostData = async (req, res, next) => {
+  try {
+    const refreshCookie = req.headers.cookie
+      ?.split(";")
+      .map((cookie) => cookie.trim())
+      .find((cookie) => cookie.startsWith("refreshToken="));
+    const refreshToken = refreshCookie?.slice("refreshToken=".length);
+
+    if (!refreshToken) {
+      const error = new Error("Please log in again");
+      error.statusCode = 401;
+      throw error;
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
+    } catch {
+      const error = new Error("Please log in again");
+      error.statusCode = 401;
+      throw error;
+    }
+
+    if (
+      typeof decoded === "string" ||
+      decoded.tokenType !== "refresh" ||
+      !decoded.userId ||
+      !decoded.sessionId ||
+      !decoded.role
+    ) {
+      const error = new Error("Please log in again");
+      error.statusCode = 401;
+      throw error;
+    }
+
+    const refreshTokenHash = crypto
+      .createHash("sha256")
+      .update(refreshToken)
+      .digest("hex");
+    const session = await Session.findOne({
+      sessionId: decoded.sessionId,
+      userId: decoded.userId,
+      refreshTokenHash,
+      expiresAt: { $gt: new Date() },
+      isRevoked: false,
+    });
+
+    if (!session) {
+      const error = new Error("Please log in again");
+      error.statusCode = 401;
+      throw error;
+    }
+
+    const accessToken = jwt.sign(
+      { userId: decoded.userId, role: decoded.role },
+      process.env.ACCESS_TOKEN_SECRET,
+      { expiresIn: "15m" }
+    );
+
+    return res.status(200).json({ success: true, accessToken });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const logoutPostData = async (req, res, next) => {
+  try {
+    const refreshCookie = req.headers.cookie
+      ?.split(";")
+      .map((cookie) => cookie.trim())
+      .find((cookie) => cookie.startsWith("refreshToken="));
+    const refreshToken = refreshCookie?.slice("refreshToken=".length);
+
+    if (refreshToken) {
+      let decoded;
+
+      try {
+        decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
+      } catch (error) {
+        if (
+          !["JsonWebTokenError", "TokenExpiredError", "NotBeforeError"].includes(
+            error.name
+          )
+        ) {
+          throw error;
+        }
+      }
+
+      if (
+        decoded &&
+        typeof decoded !== "string" &&
+        decoded.tokenType === "refresh" &&
+        decoded.userId &&
+        decoded.sessionId
+      ) {
+        const refreshTokenHash = crypto
+          .createHash("sha256")
+          .update(refreshToken)
+          .digest("hex");
+
+        await Session.updateOne(
+          {
+            sessionId: decoded.sessionId,
+            userId: decoded.userId,
+            refreshTokenHash,
+            isRevoked: false,
+          },
+          { $set: { isRevoked: true } }
+        );
+      }
+    }
+
+    res.clearCookie("refreshToken", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    });
+
+    return res.status(200).json({ success: true, message: "Logged out" });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+module.exports = { loginPostData, refreshTokenPostData, logoutPostData };

@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from "react";
+import { apiClient } from "../../config";
 import {
   MapContainer,
   TileLayer,
@@ -10,6 +11,7 @@ import {
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import UserSidebar from "./UserSidebar";
+import ProfileAvatar from "../../components/ProfileAvatar";
 import "./ReportIssue.css";
 
 // Leaflet marker icon
@@ -48,6 +50,9 @@ const MapClickHandler = ({ onSelect }) => {
 
 const ReportIssue = () => {
   const defaultPosition = [9.9816, 76.2999];
+  const [userName, setUserName] = useState(
+    () => localStorage.getItem("name") || "User"
+  );
 
   const [formData, setFormData] = useState({
     title: "",
@@ -62,6 +67,16 @@ const ReportIssue = () => {
   const [images, setImages] = useState([]);
   const [mapSearch, setMapSearch] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const updateName = () => {
+      setUserName(localStorage.getItem("name") || "User");
+    };
+
+    window.addEventListener("fixnear-profile-updated", updateName);
+    return () =>
+      window.removeEventListener("fixnear-profile-updated", updateName);
+  }, []);
 
   const position = [
     Number(formData.latitude),
@@ -188,7 +203,7 @@ const ReportIssue = () => {
   };
 
   // Submit issue
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const lat = Number(formData.latitude);
@@ -216,11 +231,26 @@ const ReportIssue = () => {
       data.append("images", image);
     });
 
-    // Connect this FormData to your Express API
-    console.log("Issue Data:", formData);
-    console.log("Uploaded Images:", images);
+    const accessToken = localStorage.getItem("accessToken");
+    if (!accessToken) {
+      alert("Please log in before reporting an issue.");
+      return;
+    }
 
-    alert("Form validated. Backend API connection is required.");
+    setLoading(true);
+    try {
+      const response = await apiClient.post("/api/report", data);
+
+      alert(response.data.message || "Issue reported successfully.");
+      resetForm();
+    } catch (error) {
+      alert(
+        error.response?.data?.message ||
+        "Unable to submit the issue. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -232,12 +262,11 @@ const ReportIssue = () => {
             <h2>Report an Issue</h2>
             <p>Help make your community better by reporting a local problem.</p>
           </div>
-
           <div className="header-right">
             <div className="user-info">
-              <div className="avatar">F</div>
+              <ProfileAvatar name={userName} className="avatar" />
               <div>
-                <h4>Faizal</h4>
+                <h4>{userName}</h4>
                 <p>Citizen</p>
               </div>
             </div>
@@ -535,8 +564,9 @@ const ReportIssue = () => {
           <button
             type="submit"
             className="submit-report-btn"
+            disabled={loading}
           >
-            Submit Issue
+            {loading ? "Submitting..." : "Submit Issue"}
           </button>
 
         </div>

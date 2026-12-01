@@ -2,6 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import "../EmployeeRegistration.css";
+import { API_BASE_URL } from "../config";
 
 const fields = [
 	{ name: "name", label: "Full name", type: "text", placeholder: "Enter employee name" },
@@ -65,7 +66,7 @@ export default function EmployeRegistraion() {
 				}
 			});
 			uploadData.append("idproof", idProof);
-			await axios.post("http://localhost:5000/api/employeereg", uploadData);
+			await axios.post(`${API_BASE_URL}/api/employeereg`, uploadData);
 			setSubmitted(true);
 			setFormData(Object.fromEntries(fields.map(({ name }) => [name, ""])));
 			setIdProof(null);

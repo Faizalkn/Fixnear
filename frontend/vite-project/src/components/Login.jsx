@@ -1,10 +1,8 @@
 
 import React, { useState } from "react";
-import axios from "axios";
 import { useNavigate, Link } from "react-router-dom";
 import "../Login.css";
-
-const BASE_URL = "http://localhost:5000/";
+import { apiClient } from "../config";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -20,10 +18,7 @@ const Login = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post(
-        `${BASE_URL}api/login`,
-        { email, password }
-      );
+      const response = await apiClient.post("/api/login", { email, password });
 
 console.log("Backend response:", response.data);
 
@@ -36,6 +31,7 @@ console.log("Backend response:", response.data);
 
       localStorage.setItem("accessToken", accessToken);
       localStorage.setItem("role", user.role);
+      localStorage.setItem("name", user.name);
 
       if (user.role === "USER") {
         navigate("/user/home");

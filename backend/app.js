@@ -14,7 +14,8 @@ dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 
 app.use(cors({
-        origin:"http://localhost:5173" // allowd port
+        origin:"http://localhost:5173",
+        credentials: true,
     }))
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }));

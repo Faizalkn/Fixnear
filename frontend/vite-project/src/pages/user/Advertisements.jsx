@@ -1,6 +1,7 @@
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import UserSidebar from "./UserSidebar";
+import ProfileAvatar from "../../components/ProfileAvatar";
 import "./Advertisements.css";
 
 const advertisementRates = {
@@ -10,6 +11,9 @@ const advertisementRates = {
 };
 
 const Advertisements = () => {
+  const [userName, setUserName] = useState(
+    () => localStorage.getItem("name") || "User"
+  );
   const [duration, setDuration] = useState("7");
   const [submissionNotice, setSubmissionNotice] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -29,6 +33,16 @@ const Advertisements = () => {
   const [bannerImage, setBannerImage] = useState(null);
 
   const advertisementPrice = advertisementRates[duration];
+
+  useEffect(() => {
+    const syncUserName = () => {
+      setUserName(localStorage.getItem("name") || "User");
+    };
+
+    window.addEventListener("fixnear-profile-updated", syncUserName);
+    return () =>
+      window.removeEventListener("fixnear-profile-updated", syncUserName);
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -86,6 +100,15 @@ const Advertisements = () => {
           <div>
             <h2>Advertise With Us</h2>
             <p>Promote your business to people in your local area.</p>
+          </div>
+          <div className="header-right">
+            <div className="user-info">
+              <ProfileAvatar name={userName} className="avatar" />
+              <div>
+                <h4>{userName}</h4>
+                <p>Citizen</p>
+              </div>
+            </div>
           </div>
         </header>
 

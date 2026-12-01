@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import "../Register.css";
+import { API_BASE_URL } from "../config";
 
 const initialData = {
   name: "",
@@ -122,7 +123,7 @@ const Register = () => {
       });
 
       const res = await axios.post(
-        "http://localhost:5000/api/reg",
+        `${API_BASE_URL}/api/reg`,
         formData
       );
 

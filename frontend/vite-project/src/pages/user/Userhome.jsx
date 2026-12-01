@@ -1,46 +1,82 @@
-
-
-
 import React from "react";
 import { NavLink } from "react-router-dom";
 import UserSidebar from "./UserSidebar";
+import ProfileAvatar from "../../components/ProfileAvatar";
+import axios from "axios";
+import { apiClient } from "../../config";
+import { useState, useEffect } from "react";
 
-const issues = [
-  {
-    id: "FN001",
-    title: "Broken Streetlight",
-    category: "Electricity",
-    location: "Kochi, Kerala",
-    date: "24 Nov 2026",
-    status: "Pending",
-  },
-  {
-    id: "FN002",
-    title: "Garbage Accumulation",
-    category: "Waste Management",
-    location: "Edappally, Kochi",
-    date: "23 Nov 2026",
-    status: "In Progress",
-  },
-  {
-    id: "FN003",
-    title: "Road Damage",
-    category: "Road Maintenance",
-    location: "Kalamassery, Kochi",
-    date: "21 Nov 2026",
-    status: "Resolved",
-  },
-  {
-    id: "FN004",
-    title: "Water Leakage",
-    category: "Water Supply",
-    location: "Palarivattom, Kochi",
-    date: "20 Nov 2026",
-    status: "Pending",
-  },
-];
+//location function
+const getLocation = async (lat, lon) => {
+  try {
+    const response = await axios.get(
+      "https://nominatim.openstreetmap.org/reverse",
+      {
+        params: {
+          format: "jsonv2",
+          lat,
+          lon,
+        },
+      }
+    );
+
+    return response.data.display_name;
+
+  } catch (error) {
+    console.error("Location error:", error);
+    return "Location unavailable";
+  }
+};
 
 const Userhome = () => {
+const [userName, setUserName] = useState(
+  () => localStorage.getItem("name") || "User"
+);
+const [issues, setIssues] = useState([]);
+
+useEffect(() => {
+  const updateName = () => {
+    setUserName(localStorage.getItem("name") || "User");
+  };
+
+  window.addEventListener("fixnear-profile-updated", updateName);
+  return () =>
+    window.removeEventListener("fixnear-profile-updated", updateName);
+}, []);
+
+useEffect(() => {
+  const fetchIssues = async () => {
+    try {
+      const response = await apiClient.get("/api/myissues");
+
+      setIssues(response.data.issues||[]);
+    } catch (err) {
+      console.error("Error fetching issues:", err);
+    }
+  };
+    fetchIssues();
+}, []);
+ // location details
+const [locations, setLocations] = useState({});
+
+useEffect(() => {
+  const fetchLocations = async () => {
+    const result = {};
+
+    for (const issue of issues) {
+      result[issue._id] = await getLocation(
+        issue.latitude,
+        issue.longitude
+      );
+    }
+
+    setLocations(result);
+  };
+
+  if (issues.length > 0) {
+    fetchLocations();
+  }
+}, [issues]);
   const totalIssues = issues.length;
   const pending = issues.filter(
     (issue) => issue.status === "Pending"
@@ -94,11 +130,10 @@ const Userhome = () => {
           </div>
 
           <div className="header-right">
-            <button className="notification-btn">♧</button>
             <div className="user-info">
-              <div className="avatar">F</div>
+              <ProfileAvatar name={userName} className="avatar" />
               <div>
-                <h4>Faizal</h4>
+                <h4>{userName}</h4>
                 <p>Citizen</p>
               </div>
             </div>
@@ -180,9 +215,9 @@ const Userhome = () => {
 
                     <td>{issue.category}</td>
 
-                    <td>{issue.location}</td>
+                    <td>  {locations[issue._id] || "Loading..."}</td>
 
-                    <td>{issue.date}</td>
+                    <td> {new Date(issue.createdAt).toLocaleDateString("en-IN")}</td>
 
                     <td>
                       <span

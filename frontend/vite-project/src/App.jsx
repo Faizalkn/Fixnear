@@ -9,8 +9,9 @@ import Userhome from "./pages/user/Userhome";
 import EmployeeHome from "./pages/employee/Employeehome";
 import AdminHome from "./pages/admin/Adminhome";
 import ReportIssue from "./pages/user/ReportIssue";
-import MyIssues from "./pages/user/MyIssues";
+import MyIssues from "./pages/user/Myissues";
 import Advertisements from "./pages/user/Advertisements";
+import MyProfile from "./pages/user/myprofile";
 
 function App() {
   return (
@@ -38,6 +39,14 @@ function App() {
         element={
           <ProtectedRoute allowedRoles={["USER"]}>
             <MyIssues />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute allowedRoles={["USER"]}>
+            <MyProfile />
           </ProtectedRoute>
         }
       />

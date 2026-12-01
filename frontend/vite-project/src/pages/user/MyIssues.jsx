@@ -1,71 +1,41 @@
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState,useEffect } from "react";
 import { Link } from "react-router-dom";
 import UserSidebar from "./UserSidebar";
+import ProfileAvatar from "../../components/ProfileAvatar";
+import { apiClient } from "../../config";
 import "./MyIssues.css";
 
-// Sample issues - replace with API data later
-const issues = [
-    {
-      _id: "1",
-      title: "Large Pothole near Central Park",
-      issueId: "FN2024-0012",
-      category: "Pothole",
-      date: "12 Aug 2024",
-      status: "In Progress",
-      image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=300",
-    },
-    {
-      _id: "2",
-      title: "Broken Streetlight",
-      issueId: "FN2024-0011",
-      category: "Streetlight",
-      date: "10 Aug 2024",
-      status: "Pending",
-      image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=300",
-    },
-    {
-      _id: "3",
-      title: "Garbage Accumulation",
-      issueId: "FN2024-0010",
-      category: "Garbage",
-      date: "05 Aug 2024",
-      status: "Resolved",
-      image: "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=300",
-    },
-    {
-      _id: "4",
-      title: "Water Leakage on MG Road",
-      issueId: "FN2024-0009",
-      category: "Water Leakage",
-      date: "01 Aug 2024",
-      status: "In Progress",
-      image: "https://images.unsplash.com/photo-1437482078695-73f5ca6c96e2?w=300",
-    },
-    {
-      _id: "5",
-      title: "Damaged Road near Junction",
-      issueId: "FN2024-0008",
-      category: "Damaged Roads",
-      date: "28 Jul 2024",
-      status: "Pending",
-      image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=300",
-    },
-    {
-      _id: "6",
-      title: "Blocked Drainage",
-      issueId: "FN2024-0007",
-      category: "Drainage",
-      date: "25 Jul 2024",
-      status: "Resolved",
-      image: "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=300",
-    },
-];
+
 
 const MyIssues = () => {
 
   const [activeTab, setActiveTab] = useState("All");
   const [search, setSearch] = useState("");
+  const [userName, setUserName] = useState(
+    () => localStorage.getItem("name") || "User"
+  );
+  // Sample issues - replace with API data later
+const [issues, setIssues] = useState([]);
+
+useEffect(() => {
+  const fetchIssues = async () => {
+    try {
+      const response = await apiClient.get("/api/myissues");
+
+      setIssues(response.data.issues);
+      if (response.data.name) {
+        setUserName(response.data.name);
+        localStorage.setItem("name", response.data.name);
+        window.dispatchEvent(new Event("fixnear-profile-updated"));
+      }
+    } catch (err) {
+      console.error("Error fetching issues:", err);
+    }
+  };
+
+  fetchIssues();
+}, []);
 
   // Count issues based on status
   const counts = {
@@ -147,9 +117,9 @@ const MyIssues = () => {
               + Report New Issue
             </Link>
             <div className="user-info">
-              <div className="avatar">F</div>
+              <ProfileAvatar name={userName} className="avatar" />
               <div>
-                <h4>Faizal</h4>
+                <h4>{userName}</h4>
                 <p>Citizen</p>
               </div>
             </div>
