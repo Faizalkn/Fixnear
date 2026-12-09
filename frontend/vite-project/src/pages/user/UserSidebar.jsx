@@ -99,7 +99,9 @@ const UserSidebar = () => {
         <div className="help-box">
           <h4>Need Help?</h4>
           <p>Contact our support team for assistance.</p>
-          <button type="button">Contact Support</button>
+          <p className="support-unavailable">
+            Support contact will be available soon.
+          </p>
         </div>
       </div>
 

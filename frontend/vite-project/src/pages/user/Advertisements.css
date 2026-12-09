@@ -257,21 +257,15 @@
   opacity: 0.8;
 }
 
-/* Submission Notice */
-
-.advertisement-submit-notice {
-  background: #e9f8ef;
-  border: 1px solid #c9ecd6;
+.advertisement-unavailable-notice {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
   border-radius: 7px;
   padding: 13px;
-  color: #187647;
+  color: #9a3412;
   font-size: 12px;
   line-height: 1.5;
   margin: 0;
-}
-
-.advertisement-submit-notice i {
-  margin-right: 8px;
 }
 
 /* Footer Information */

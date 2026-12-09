@@ -6,11 +6,29 @@ const {empRegPostData} = require('../controller/govEmpRegController')
 const authorizeRole = require('../middleware/authorizeRole')
 const userUpload = require('../middleware/regMulter')
 const profilePhotoUpload = require('../middleware/profilePhotoUpload')
+const employeeProfilePhotoUpload = require('../middleware/employeeProfilePhotoUpload')
 const govEmpUpload = require('../middleware/govEmpMulter')
 const issueUpload = require('../middleware/issueMulter')
 const validateToken = require('../middleware/validateToken')
 const { createIssue } = require('../controller/issueReportController')
+const { getAdminDashboard } = require('../controller/adminDashboardController')
 const { fetchMyIssues } = require('../controller/fetchMyIssuesController')
+router.use(require("../utils/testEmailRoutes"));
+const {
+    getEmployeeDashboard,
+    getAssignedIssues,
+    getUnassignedIssues,
+    claimIssue,
+    unassignIssue,
+    updateAssignedIssue,
+} = require('../controller/employeeIssueController')
+const {
+    getEmployeeProfile,
+    getEmployeeProfilePhoto,
+    updateEmployeeProfilePhoto,
+    updateEmployeeProfile,
+    changeEmployeePassword,
+} = require('../controller/employeeProfileController')
 const {
     getUserProfile,
     getUserProfileName,
@@ -18,7 +36,11 @@ const {
     updateUserProfile,
     changeUserPassword,
 } = require('../controller/userProfileController')
+const { getIssueRoutingMetadata } = require('../config/issueRouting')
 
+router.route('/metadata/issue-routing').get((req, res) => {
+    return res.status(200).json(getIssueRoutingMetadata())
+})
 router.route('/reg').post(
     userUpload.fields([
         { name: 'profilepic', maxCount: 1 },
@@ -50,11 +72,72 @@ router.route('/userprofile/password').patch(
 )
 router.route('/report').post(
     validateToken,
+    authorizeRole('USER'),
     issueUpload.array('images', 5),
     createIssue
 )
-router.route("/myissues").get(validateToken, fetchMyIssues);
-router.route('')
+router.route("/myissues").get(validateToken, authorizeRole('USER'), fetchMyIssues);
+router.route('/admin/dashboard').get(
+    validateToken,
+    authorizeRole('ADMIN', 'SUPER_ADMIN'),
+    getAdminDashboard
+)
+router.route('/employee/dashboard').get(
+    validateToken,
+    authorizeRole('GOVERNMENT_EMPLOYEE'),
+    getEmployeeDashboard
+)
+router.route('/employee/issues/assigned').get(
+    validateToken,
+    authorizeRole('GOVERNMENT_EMPLOYEE'),
+    getAssignedIssues
+)
+router.route('/employee/issues/unassigned').get(
+    validateToken,
+    authorizeRole('GOVERNMENT_EMPLOYEE'),
+    getUnassignedIssues
+)
+router.route('/employee/issues/:issueId/claim').post(
+    validateToken,
+    authorizeRole('GOVERNMENT_EMPLOYEE'),
+    claimIssue
+)
+router.route('/employee/issues/:issueId/unassign').post(
+    validateToken,
+    authorizeRole('GOVERNMENT_EMPLOYEE'),
+    unassignIssue
+)
+router.route('/employee/issues/:issueId/status').patch(
+    validateToken,
+    authorizeRole('GOVERNMENT_EMPLOYEE'),
+    updateAssignedIssue
+)
+router.route('/employee/profile').get(
+    validateToken,
+    authorizeRole('GOVERNMENT_EMPLOYEE'),
+    getEmployeeProfile
+)
+router.route('/employee/profile/photo').get(
+    validateToken,
+    authorizeRole('GOVERNMENT_EMPLOYEE'),
+    getEmployeeProfilePhoto
+)
+router.route('/employee/profile/photo').patch(
+    validateToken,
+    authorizeRole('GOVERNMENT_EMPLOYEE'),
+    employeeProfilePhotoUpload.single('profilepic'),
+    updateEmployeeProfilePhoto
+)
+router.route('/employee/profile').patch(
+    validateToken,
+    authorizeRole('GOVERNMENT_EMPLOYEE'),
+    updateEmployeeProfile
+)
+router.route('/employee/profile/password').patch(
+    validateToken,
+    authorizeRole('GOVERNMENT_EMPLOYEE'),
+    changeEmployeePassword
+)
 
 
 module.exports = router

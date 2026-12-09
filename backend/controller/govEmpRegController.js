@@ -1,6 +1,7 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const governmentEmployeeModel = require('../models/govEmployeeModel');
+const { DEPARTMENTS } = require("../config/issueRouting");
 
 const empRegPostData = async (req, res, next) => {
   try {
@@ -64,8 +65,10 @@ const empRegPostData = async (req, res, next) => {
     }
 
     // Department
-    if (department.trim().length < 2) {
-      const error = new Error("Invalid department");
+    const normalizedDepartment =
+      typeof department === "string" ? department.trim() : "";
+    if (!DEPARTMENTS.includes(normalizedDepartment)) {
+      const error = new Error("Select a department from the approved list");
       error.statusCode = 400;
       throw error;
     }
@@ -123,7 +126,7 @@ const empRegPostData = async (req, res, next) => {
     email: normalizedEmail,
     phone: phone,
     employeeId: employeeId,
-    department: department,
+    department: normalizedDepartment,
     designation: designation,
     office: office,
     serviceArea: serviceArea,

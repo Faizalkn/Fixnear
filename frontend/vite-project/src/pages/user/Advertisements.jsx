@@ -15,8 +15,6 @@ const Advertisements = () => {
     () => localStorage.getItem("name") || "User"
   );
   const [duration, setDuration] = useState("7");
-  const [submissionNotice, setSubmissionNotice] = useState("");
-  const [isSubmitted, setIsSubmitted] = useState(false);
 
   const [formData, setFormData] = useState({
     businessName: "",
@@ -28,9 +26,6 @@ const Advertisements = () => {
     businessWebsite: "",
     businessAddress: "",
   });
-
-  const [businessLogo, setBusinessLogo] = useState(null);
-  const [bannerImage, setBannerImage] = useState(null);
 
   const advertisementPrice = advertisementRates[duration];
 
@@ -51,44 +46,10 @@ const Advertisements = () => {
       ...prev,
       [name]: value,
     }));
-
-    setSubmissionNotice("");
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-
-    const data = new FormData();
-
-    Object.entries(formData).forEach(([key, value]) => {
-      data.append(key, value);
-    });
-
-    data.append("duration", duration);
-    data.append("amount", advertisementPrice);
-
-    if (businessLogo) {
-      data.append("businessLogo", businessLogo);
-    }
-
-    if (bannerImage) {
-      data.append("bannerImage", bannerImage);
-    }
-
-    // Connect this FormData to your backend API.
-    console.log("Advertisement data:", [...data.entries()]);
-
-    setIsSubmitted(true);
-    setSubmissionNotice(
-      "Advertisement submitted successfully for admin review. Payment will be available after approval."
-    );
-  };
-
-  const handlePayment = () => {
-    if (!isSubmitted) return;
-
-    // Integrate Razorpay or another payment gateway here.
-    alert("Payment gateway integration is required to accept payments.");
   };
 
   return (
@@ -309,9 +270,6 @@ const Advertisements = () => {
                     id="businessLogo"
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) =>
-                      setBusinessLogo(e.target.files[0] || null)
-                    }
                   />
 
                   <small>PNG, JPG or WEBP</small>
@@ -326,9 +284,6 @@ const Advertisements = () => {
                     id="bannerImage"
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) =>
-                      setBannerImage(e.target.files[0] || null)
-                    }
                     required
                   />
 
@@ -399,29 +354,28 @@ const Advertisements = () => {
               <button
                 type="submit"
                 className="submit-advertisement-button"
-                disabled={isSubmitted}
+                disabled
+                title="Advertisement submissions are not available yet."
               >
                 <i className="fa-solid fa-paper-plane"></i>
-                {isSubmitted ? "Submitted for Review" : "Submit Advertisement"}
+                Submit Advertisement
               </button>
 
               <button
                 type="button"
                 className="advertisement-payment-button"
-                onClick={handlePayment}
-                disabled={!isSubmitted}
+                disabled
+                title="Razorpay payment is not configured yet."
               >
                 <i className="fa-solid fa-lock"></i>
                 Proceed to Payment
               </button>
             </div>
 
-            {submissionNotice && (
-              <p className="advertisement-submit-notice" role="status">
-                <i className="fa-solid fa-circle-check"></i>
-                {submissionNotice}
-              </p>
-            )}
+            <p className="advertisement-unavailable-notice" role="status">
+              Advertisement submissions and Razorpay payments are not available
+              yet. Your details will not be saved.
+            </p>
           </form>
 
           {/* Information */}

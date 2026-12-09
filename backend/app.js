@@ -1,5 +1,6 @@
 require('dotenv').config()
 const express = require('express')
+const path = require('path')
 const connectdb = require('./config/dbConnection')
 const errorHandler =require('./middleware/errorHandler')
 const cors = require("cors")
@@ -19,6 +20,7 @@ app.use(cors({
     }))
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')))
 app.use('/api',require('./routes/Regrouter'))
 
 app.use(errorHandler)

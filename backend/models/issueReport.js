@@ -1,5 +1,10 @@
 
 const mongoose = require("mongoose");
+const {
+  DEPARTMENTS,
+  ISSUE_CATEGORIES,
+  CATEGORY_ALIASES,
+} = require("../config/issueRouting");
 
 const reportIssueSchema = new mongoose.Schema(
   {
@@ -21,16 +26,17 @@ const reportIssueSchema = new mongoose.Schema(
       type: String,
       required: true,
       enum: [
-        "Pothole",
-        "Streetlight",
-        "Garbage",
-        "Water Leakage",
-        "Drainage",
-        "Road Damage",
-        "Fallen Trees",
-        "Other",
+        ...ISSUE_CATEGORIES.map(({ value }) => value),
+        ...Object.keys(CATEGORY_ALIASES),
       ],
     },
+
+    routingDepartments: [
+      {
+        type: String,
+        enum: DEPARTMENTS,
+      },
+    ],
 
     description: {
       type: String,
@@ -76,6 +82,7 @@ const reportIssueSchema = new mongoose.Schema(
         "Assigned",
         "In Progress",
         "Resolved",
+        "Not Resolved",
         "Rejected",
       ],
       default: "Pending",

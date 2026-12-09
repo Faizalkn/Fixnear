@@ -25,8 +25,24 @@
 .home,
 .login-container,
 .registration-page,
-.employee-registration {
+.employee-registration,
+.dashboard-container,
+.employee-layout,
+.admin-dashboard {
 	animation: page-enter 420ms ease-out both;
+}
+
+.dashboard-container .main-content,
+.employee-layout .employee-main,
+.admin-dashboard .admin-main {
+	animation: content-enter 480ms ease-out both;
+}
+
+.dashboard-container .summary-card,
+.dashboard-container .issues-container,
+.employee-content > *,
+.admin-content > * {
+	animation: content-enter 480ms ease-out both;
 }
 
 .home-header,

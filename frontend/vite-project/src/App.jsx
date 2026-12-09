@@ -7,9 +7,11 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Home from "./components";
 import Userhome from "./pages/user/Userhome";
 import EmployeeHome from "./pages/employee/Employeehome";
+import EmployeeIssues from "./pages/employee/EmployeeIssues";
+import EmployeeProfile from "./pages/employee/EmployeeProfile";
 import AdminHome from "./pages/admin/Adminhome";
 import ReportIssue from "./pages/user/ReportIssue";
-import MyIssues from "./pages/user/Myissues";
+import MyIssues from "./pages/user/MyIssues";
 import Advertisements from "./pages/user/Advertisements";
 import MyProfile from "./pages/user/myprofile";
 
@@ -67,9 +69,33 @@ function App() {
         }
       />
       <Route
+        path="/employee/assigned"
+        element={
+          <ProtectedRoute allowedRoles={["GOVERNMENT_EMPLOYEE"]}>
+            <EmployeeIssues mode="assigned" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/employee/unassigned"
+        element={
+          <ProtectedRoute allowedRoles={["GOVERNMENT_EMPLOYEE"]}>
+            <EmployeeIssues mode="unassigned" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/employee/profile"
+        element={
+          <ProtectedRoute allowedRoles={["GOVERNMENT_EMPLOYEE"]}>
+            <EmployeeProfile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/admin/home"
         element={
-          <ProtectedRoute allowedRoles={["ADMIN"]}>
+          <ProtectedRoute allowedRoles={["ADMIN", "SUPER_ADMIN"]}>
             <AdminHome />
           </ProtectedRoute>
         }

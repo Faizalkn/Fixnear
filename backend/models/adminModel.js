@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+const mongoose = require("mongoose");
 
 const adminSchema = new mongoose.Schema(
     {
@@ -28,7 +28,7 @@ const adminSchema = new mongoose.Schema(
             required: true
         },
 
-               // Admin Role
+        // Admin Role
         role: {
             type: String,
             enum: ["ADMIN", "SUPER_ADMIN"],
@@ -43,4 +43,4 @@ const adminSchema = new mongoose.Schema(
 
 const Admin = mongoose.model("Admin", adminSchema);
 
-export default Admin;
+module.exports = Admin;

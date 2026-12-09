@@ -175,7 +175,8 @@
 	font-weight: 600;
 }
 
-.registration-field input {
+.registration-field input,
+.registration-field select {
 	width: 100%;
 	min-width: 0;
 	box-sizing: border-box;
@@ -198,7 +199,8 @@
 	border-color: #b7c8e0;
 }
 
-.registration-field input:focus {
+.registration-field input:focus,
+.registration-field select:focus {
 	border-color: #2563eb;
 	background: #fff;
 	box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);

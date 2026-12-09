@@ -133,6 +133,22 @@
   color: #a0aabd;
 }
 
+.category-routing-note,
+.routing-metadata-error {
+  display: block;
+  margin-top: 7px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.category-routing-note {
+  color: #64748b;
+}
+
+.routing-metadata-error {
+  color: #b91c1c;
+}
+
 /* Severity */
 
 .severity-list {

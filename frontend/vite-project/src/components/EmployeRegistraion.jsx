@@ -3,13 +3,14 @@ import axios from "axios";
 import { Link } from "react-router-dom";
 import "../EmployeeRegistration.css";
 import { API_BASE_URL } from "../config";
+import { useIssueRoutingMetadata } from "../hooks/useIssueRoutingMetadata";
 
 const fields = [
 	{ name: "name", label: "Full name", type: "text", placeholder: "Enter employee name" },
 	{ name: "email", label: "Email address", type: "email", placeholder: "name@company.com" },
 	{ name: "phone", label: "Phone number", type: "tel", placeholder: "Enter phone number" },
 	{ name: "employeeId", label: "Employee ID", type: "text", placeholder: "Enter employee ID" },
-	{ name: "department", label: "Department", type: "text", placeholder: "Enter department" },
+	{ name: "department", label: "Department", type: "select", placeholder: "Select department" },
 	{ name: "designation", label: "Designation", type: "text", placeholder: "Enter designation" },
 	{ name: "office", label: "Office", type: "text", placeholder: "Enter office location" },
 	{ name: "serviceArea", label: "Service area", type: "text", placeholder: "Enter service area" },
@@ -17,6 +18,8 @@ const fields = [
 ];
 
 export default function EmployeRegistraion() {
+	const { departments, loading: routingLoading, error: routingError } =
+		useIssueRoutingMetadata();
 	const [formData, setFormData] = useState(
 		Object.fromEntries(fields.map(({ name }) => [name, ""])),
 	);
@@ -92,7 +95,10 @@ export default function EmployeRegistraion() {
 				<header className="registration-header">
 					<p className="registration-eyebrow">TEAM MANAGEMENT</p>
 					<h1 id="registration-title">Employee registration</h1>
-					<p>Enter the employee details below to create a profile.</p>
+					<p>
+						Choose your authority from the list. It determines which reports
+						your department can claim.
+					</p>
 				</header>
 
 				<form onSubmit={handleSubmit}>
@@ -100,20 +106,45 @@ export default function EmployeRegistraion() {
 						{fields.map(({ name, label, type, placeholder }) => (
 							<label className="registration-field" htmlFor={name} key={name}>
 								<span>{label}</span>
-								<input
-									id={name}
-									name={name}
-									type={type}
-									value={type === "file" ? undefined : formData[name]}
-									onChange={handleChange}
-									placeholder={placeholder}
-									accept={name === "idproof" ? "image/jpeg,image/png,.pdf" : undefined}
-									autoComplete={name === "password" ? "new-password" : name}
-									required
-								/>
+								{type === "select" ? (
+									<select
+										id={name}
+										name={name}
+										value={formData[name]}
+										onChange={handleChange}
+										required
+										disabled={routingLoading || !!routingError}
+									>
+										<option value="">
+											{routingLoading ? "Loading departments..." : placeholder}
+										</option>
+										{departments.map((department) => (
+											<option value={department} key={department}>
+												{department}
+											</option>
+										))}
+									</select>
+								) : (
+									<input
+										id={name}
+										name={name}
+										type={type}
+										value={type === "file" ? undefined : formData[name]}
+										onChange={handleChange}
+										placeholder={placeholder}
+										accept={name === "idproof" ? "image/jpeg,image/png,.pdf" : undefined}
+										autoComplete={name === "password" ? "new-password" : name}
+										required
+									/>
+								)}
 							</label>
 						))}
 					</div>
+					{routingError && (
+						<p className="registration-error" role="alert">
+							{routingError}
+						</p>
+					)}
 					<section className="employee-id-section" aria-labelledby="employee-id-heading">
 						<h2 id="employee-id-heading">Identity Verification</h2>
 						<div className="upload-card">
@@ -132,12 +163,16 @@ export default function EmployeRegistraion() {
 						</div>
 					</section>
 
-					<button className="registration-submit" type="submit">
+					<button
+						className="registration-submit"
+						type="submit"
+						disabled={routingLoading || !!routingError || departments.length === 0}
+					>
 						Register employee
 					</button>
 					{submitted && (
 						<p className="registration-success" role="status">
-							Employee details are ready to submit.
+							Employee registered successfully. Awaiting admin verification.
 						</p>
 					)}
 					{submitError && <p className="registration-error" role="alert">{submitError}</p>}

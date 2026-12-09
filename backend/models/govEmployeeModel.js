@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { DEPARTMENTS } = require("../config/issueRouting");
 
 const governmentEmployeeSchema = new mongoose.Schema(
   {
@@ -41,6 +42,7 @@ const governmentEmployeeSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
+      enum: DEPARTMENTS,
     },
 
     designation: {
@@ -64,6 +66,10 @@ const governmentEmployeeSchema = new mongoose.Schema(
     idproof: {
       type: String,
       required: true,
+    },
+
+    profilepic: {
+      type: String,
     },
 
     password: {

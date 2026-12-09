@@ -12,6 +12,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import UserSidebar from "./UserSidebar";
 import ProfileAvatar from "../../components/ProfileAvatar";
+import { useIssueRoutingMetadata } from "../../hooks/useIssueRoutingMetadata";
 import "./ReportIssue.css";
 
 // Leaflet marker icon
@@ -49,6 +50,11 @@ const MapClickHandler = ({ onSelect }) => {
 };
 
 const ReportIssue = () => {
+  const {
+    categories: issueCategories,
+    loading: routingLoading,
+    error: routingError,
+  } = useIssueRoutingMetadata();
   const defaultPosition = [9.9816, 76.2999];
   const [userName, setUserName] = useState(
     () => localStorage.getItem("name") || "User"
@@ -82,6 +88,9 @@ const ReportIssue = () => {
     Number(formData.latitude),
     Number(formData.longitude),
   ];
+  const selectedCategory = issueCategories.find(
+    (category) => category.value === formData.category
+  );
 
   // Handle input changes
   const handleChange = (e) => {
@@ -311,18 +320,30 @@ const ReportIssue = () => {
                 name="category"
                 value={formData.category}
                 onChange={handleChange}
+                disabled={routingLoading || !!routingError}
                 required
               >
-                <option value="">Select category</option>
-                <option value="Pothole">Pothole</option>
-                <option value="Streetlight">Streetlights</option>
-                <option value="Garbage">Garbage</option>
-                <option value="Water Leakage">Water Leakage</option>
-                <option value="Drainage">Drainage</option>
-                <option value="Damaged Roads">Damaged Roads</option>
-                <option value="Fallen Trees">Fallen Trees</option>
-                <option value="Other">Other</option>
+                <option value="">
+                  {routingLoading ? "Loading categories..." : "Select category"}
+                </option>
+                {issueCategories.map((category) => (
+                  <option value={category.value} key={category.value}>
+                    {category.value}
+                  </option>
+                ))}
               </select>
+              {routingError && (
+                <small className="routing-metadata-error" role="alert">
+                  {routingError}
+                </small>
+              )}
+              {selectedCategory && (
+                <small className="category-routing-note">
+                  Default authority: {selectedCategory.authorityLabel}.
+                  {selectedCategory.routingNote &&
+                    ` ${selectedCategory.routingNote}`}
+                </small>
+              )}
             </div>
 
             <div className="field-group">
@@ -564,7 +585,12 @@ const ReportIssue = () => {
           <button
             type="submit"
             className="submit-report-btn"
-            disabled={loading}
+            disabled={
+              loading ||
+              routingLoading ||
+              !!routingError ||
+              issueCategories.length === 0
+            }
           >
             {loading ? "Submitting..." : "Submit Issue"}
           </button>

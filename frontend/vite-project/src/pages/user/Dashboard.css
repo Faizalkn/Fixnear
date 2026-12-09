@@ -147,6 +147,13 @@ body {
   line-height: 1.6;
 }
 
+.support-unavailable {
+  margin-bottom: 0;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .help-box button {
   background: #2563eb;
   color: white;
@@ -608,6 +615,19 @@ td {
 .status-badge.resolved {
   background: #dcfce7;
   color: #15803d;
+}
+
+.user-issue-remark {
+  display: block;
+  max-width: 280px;
+  color: #334155;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.user-issue-no-remark {
+  color: #94a3b8;
+  font-style: italic;
 }
 
 /* Responsive */

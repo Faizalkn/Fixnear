@@ -39,7 +39,7 @@ console.log("Backend response:", response.data);
       } else if (user.role === "GOVERNMENT_EMPLOYEE") {
         navigate("/employee/home");
 
-      } else if (user.role === "ADMIN") {
+      } else if (user.role === "ADMIN" || user.role === "SUPER_ADMIN") {
         navigate("/admin/home");
 
       } else {

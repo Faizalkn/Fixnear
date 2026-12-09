@@ -5,6 +5,7 @@ const crypto = require("crypto");
 
 const userModel = require("../models/userModel");
 const employeeModel = require("../models/govEmployeeModel");
+const adminModel = require("../models/adminModel");
 const Session = require("../models/sessionModel");
 
 const loginPostData = async (req, res, next) => {
@@ -26,6 +27,12 @@ const loginPostData = async (req, res, next) => {
 
     if (!account) {
       account = await employeeModel.findOne({
+        email: normalizedEmail
+      });
+    }
+
+    if (!account) {
+      account = await adminModel.findOne({
         email: normalizedEmail
       });
     }

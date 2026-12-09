@@ -200,6 +200,7 @@ useEffect(() => {
                   <th>Location</th>
                   <th>Reported Date</th>
                   <th>Status</th>
+                  <th>Remarks</th>
                 </tr>
               </thead>
 
@@ -227,6 +228,15 @@ useEffect(() => {
                       >
                         {issue.status}
                       </span>
+                    </td>
+                    <td>
+                      {issue.resolutionDescription?.trim() ? (
+                        <span className="user-issue-remark">
+                          {issue.resolutionDescription}
+                        </span>
+                      ) : (
+                        <span className="user-issue-no-remark">No remarks yet</span>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -1,106 +1,135 @@
 
-import React, { useMemo, useState,useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import UserSidebar from "./UserSidebar";
 import ProfileAvatar from "../../components/ProfileAvatar";
-import { apiClient } from "../../config";
+import { API_BASE_URL, apiClient } from "../../config";
 import "./MyIssues.css";
 
+const issueStatuses = [
+  "Pending",
+  "Verified",
+  "Assigned",
+  "In Progress",
+  "Resolved",
+  "Not Resolved",
+  "Rejected",
+];
 
+const formatIssueDate = (value) => {
+  if (!value) return "Date unavailable";
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : date.toLocaleDateString();
+};
 
 const MyIssues = () => {
-
   const [activeTab, setActiveTab] = useState("All");
   const [search, setSearch] = useState("");
   const [userName, setUserName] = useState(
     () => localStorage.getItem("name") || "User"
   );
-  // Sample issues - replace with API data later
-const [issues, setIssues] = useState([]);
+  const [issues, setIssues] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selectedIssue, setSelectedIssue] = useState(null);
+  const [reloadCount, setReloadCount] = useState(0);
 
-useEffect(() => {
-  const fetchIssues = async () => {
-    try {
-      const response = await apiClient.get("/api/myissues");
+  useEffect(() => {
+    let active = true;
 
-      setIssues(response.data.issues);
-      if (response.data.name) {
-        setUserName(response.data.name);
-        localStorage.setItem("name", response.data.name);
-        window.dispatchEvent(new Event("fixnear-profile-updated"));
+    const loadIssues = async () => {
+      try {
+        const response = await apiClient.get("/api/myissues");
+        if (!Array.isArray(response.data.issues)) {
+          throw new Error("The server returned an invalid issues response.");
+        }
+
+        if (active) {
+          setIssues(response.data.issues);
+          if (response.data.name) {
+            setUserName(response.data.name);
+            localStorage.setItem("name", response.data.name);
+            window.dispatchEvent(new Event("fixnear-profile-updated"));
+          }
+        }
+      } catch (requestError) {
+        if (active) {
+          setError(
+            requestError.response?.data?.message ||
+              requestError.message ||
+              "Unable to load your issues."
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
       }
-    } catch (err) {
-      console.error("Error fetching issues:", err);
-    }
-  };
+    };
 
-  fetchIssues();
-}, []);
+    loadIssues();
+    return () => {
+      active = false;
+    };
+  }, [reloadCount]);
 
-  // Count issues based on status
-  const counts = {
-    All: issues.length,
-    Pending: issues.filter(
-      (issue) => issue.status === "Pending"
-    ).length,
-    "In Progress": issues.filter(
-      (issue) => issue.status === "In Progress"
-    ).length,
-    Resolved: issues.filter(
-      (issue) => issue.status === "Resolved"
-    ).length,
-  };
+  useEffect(() => {
+    if (!selectedIssue) return undefined;
 
-  // Filter issues by tab and search
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setSelectedIssue(null);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedIssue]);
+
+  const counts = Object.fromEntries([
+    ["All", issues.length],
+    ...issueStatuses.map((status) => [
+      status,
+      issues.filter((issue) => issue.status === status).length,
+    ]),
+  ]);
+
   const filteredIssues = useMemo(() => {
     return issues.filter((issue) => {
-
-      const matchesTab =
-        activeTab === "All" || issue.status === activeTab;
-
-      const searchText = search.toLowerCase();
-
-      const matchesSearch =
-        issue.title.toLowerCase().includes(searchText) ||
-        issue.issueId.toLowerCase().includes(searchText) ||
-        issue.category.toLowerCase().includes(searchText);
+      const matchesTab = activeTab === "All" || issue.status === activeTab;
+      const searchText = search.trim().toLowerCase();
+      const shortIssueId = String(issue._id || "")
+        .slice(-8)
+        .toLowerCase();
+      const searchableFields = [
+        issue.title,
+        issue._id,
+        shortIssueId,
+        issue.category,
+        issue.address,
+        issue.status,
+      ];
+      const matchesSearch = searchableFields.some((field) =>
+        String(field || "").toLowerCase().includes(searchText)
+      );
 
       return matchesTab && matchesSearch;
     });
-  }, [activeTab, search]);
+  }, [issues, activeTab, search]);
 
-  // Status class
   const getStatusClass = (status) => {
-    switch (status) {
-      case "Pending":
-        return "status-pending";
-
-      case "In Progress":
-        return "status-progress";
-
-      case "Resolved":
-        return "status-resolved";
-
-      default:
-        return "";
-    }
+    const statusClassNames = {
+      "In Progress": "progress",
+      "Not Resolved": "not-resolved",
+    };
+    const className =
+      statusClassNames[status] ||
+      String(status || "")
+        .toLowerCase()
+        .replace(/\s+/g, "-");
+    return `status-${className}`;
   };
 
-  // View issue
-  const handleViewIssue = (issue) => {
-    // Replace with your issue details route
-    console.log("Selected issue:", issue);
-
-    // Example:
-    // navigate(`/issue/${issue._id}`);
-  };
-
-  const tabs = [
-    "All",
-    "Pending",
-    "In Progress",
-    "Resolved",
-  ];
+  const tabs = ["All", ...issueStatuses];
 
   return (
     <div className="dashboard-container">
@@ -189,6 +218,7 @@ useEffect(() => {
             <input
               type="text"
               placeholder="Search issues..."
+              aria-label="Search issues by title, ID, category, address, or status"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -196,6 +226,7 @@ useEffect(() => {
             {search && (
               <button
                 type="button"
+                aria-label="Clear issue search"
                 onClick={() => setSearch("")}
               >
                 ×
@@ -226,19 +257,37 @@ useEffect(() => {
 
         {/* Issues List */}
         <div className="issues-list">
-
-          {filteredIssues.length > 0 ? (
-
+          {loading ? (
+            <div className="no-issues" role="status">
+              <p>Loading your issues…</p>
+            </div>
+          ) : error ? (
+            <div className="no-issues" role="alert">
+              <h3>Unable to load issues</h3>
+              <p>{error}</p>
+              <button
+                type="button"
+                className="view-issue-btn"
+                onClick={() => {
+                  setLoading(true);
+                  setError("");
+                  setReloadCount((count) => count + 1);
+                }}
+              >
+                Try again
+              </button>
+            </div>
+          ) : filteredIssues.length > 0 ? (
             filteredIssues.map((issue) => (
-
               <div className="issue-item" key={issue._id}>
-
                 {/* Issue Image */}
                 <div className="issue-image">
-                  <img
-                    src={issue.image}
-                    alt={issue.title}
-                  />
+                  {issue.images?.[0] && (
+                    <img
+                      src={`${API_BASE_URL}/uploads/issues/${encodeURIComponent(issue.images[0])}`}
+                      alt={issue.title}
+                    />
+                  )}
                 </div>
 
                 {/* Issue Details */}
@@ -246,11 +295,13 @@ useEffect(() => {
                   <h4>{issue.title}</h4>
 
                   <div className="issue-meta">
-                    <span>{issue.issueId}</span>
+                    <span>
+                      #{String(issue._id || "").slice(-8).toUpperCase()}
+                    </span>
                     <span className="meta-dot">•</span>
                     <span>{issue.category}</span>
                     <span className="meta-dot">•</span>
-                    <span>{issue.date}</span>
+                    <span>{formatIssueDate(issue.createdAt)}</span>
                   </div>
                 </div>
 
@@ -265,39 +316,93 @@ useEffect(() => {
                 <button
                   type="button"
                   className="view-issue-btn"
-                  onClick={() => handleViewIssue(issue)}
+                  onClick={() => setSelectedIssue(issue)}
                 >
                   View
                 </button>
-
               </div>
-
             ))
-
           ) : (
-
             <div className="no-issues">
               <i className="fa-regular fa-folder-open"></i>
               <h3>No issues found</h3>
               <p>
                 {search
                   ? "Try searching with a different keyword."
-                  : `You have no ${activeTab.toLowerCase()} issues.`}
+                  : activeTab === "All"
+                    ? "You have not reported any issues yet."
+                    : `You have no ${activeTab.toLowerCase()} issues.`}
               </p>
             </div>
-
           )}
-
         </div>
 
         {/* Footer */}
         <div className="issues-footer">
           Showing {filteredIssues.length} of {issues.length} issues
         </div>
+      </div>
+      </div>
+      </main>
 
-      </div>
-      </div>
-        </main>
+      {selectedIssue && (
+        <div
+          className="issue-dialog-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelectedIssue(null);
+          }}
+        >
+          <section
+            className="issue-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="issue-dialog-title"
+          >
+            <div className="issue-dialog-header">
+              <div>
+                <p>Issue #{String(selectedIssue._id || "").slice(-8).toUpperCase()}</p>
+                <h2 id="issue-dialog-title">{selectedIssue.title}</h2>
+              </div>
+              <button
+                type="button"
+                className="issue-dialog-close"
+                aria-label="Close issue details"
+                onClick={() => setSelectedIssue(null)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="issue-dialog-meta">
+              <span className={getStatusClass(selectedIssue.status)}>
+                {selectedIssue.status}
+              </span>
+              <span>{selectedIssue.category}</span>
+              <span>{selectedIssue.severity} severity</span>
+              <span>{formatIssueDate(selectedIssue.createdAt)}</span>
+            </div>
+            <p className="issue-dialog-description">
+              {selectedIssue.description || "No description provided."}
+            </p>
+            {selectedIssue.address && (
+              <p className="issue-dialog-address">
+                <i className="fa-solid fa-location-dot" aria-hidden="true" />
+                {selectedIssue.address}
+              </p>
+            )}
+            {selectedIssue.images?.length > 0 && (
+              <div className="issue-dialog-images">
+                {selectedIssue.images.map((image) => (
+                  <img
+                    key={image}
+                    src={`${API_BASE_URL}/uploads/issues/${encodeURIComponent(image)}`}
+                    alt={`Photo for ${selectedIssue.title}`}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 };

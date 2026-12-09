@@ -1,29 +1,37 @@
 const ReportIssue = require("../models/issueReport");
-
-
-const allowedCategories = [
-  "Pothole",
-  "Streetlight",
-  "Garbage",
-  "Water Leakage",
-  "Drainage",
-  "Road Damage",
-  "Damaged Roads",
-  "Fallen Trees",
-  "Other",
-];
+const User = require("../models/userModel");
+const { sendComplaintRegisteredEmail } = require("../utils/emailService");
+const {
+  getCanonicalIssueCategory,
+  getRoutingDepartments,
+} = require("../config/issueRouting");
 
 const createIssue = async (req, res, next) => {
   try {
     const { title, category, description, severity, address, latitude, longitude } = req.body;
 
-    if (!title || !category || !description || !address || !latitude || !longitude) {
+    if (
+      typeof title !== "string" ||
+      !title.trim() ||
+      !category ||
+      typeof description !== "string" ||
+      !description.trim() ||
+      typeof address !== "string" ||
+      !address.trim() ||
+      latitude === undefined ||
+      latitude === null ||
+      latitude === "" ||
+      longitude === undefined ||
+      longitude === null ||
+      longitude === ""
+    ) {
       const error = new Error("Please enter all required fields");
       error.statusCode = 400;
       throw error;
     }
 
-    if (!allowedCategories.includes(category)) {
+    const canonicalCategory = getCanonicalIssueCategory(category);
+    if (!canonicalCategory) {
       const error = new Error("Invalid issue category");
       error.statusCode = 400;
       throw error;
@@ -40,7 +48,8 @@ const createIssue = async (req, res, next) => {
     const issue = await ReportIssue.create({
       userId: req.user.userId,
       title,
-      category: category === "Damaged Roads" ? "Road Damage" : category,
+      category: canonicalCategory,
+      routingDepartments: getRoutingDepartments(canonicalCategory),
       description,
       severity: severity || "Medium",
       address,
@@ -49,10 +58,45 @@ const createIssue = async (req, res, next) => {
       images: (req.files || []).map((file) => file.filename),
     });
 
+    let emailSent = false;
+    let emailError = null;
+    const createdDate = issue.createdAt || new Date();
+    const complaintId = `FN-${createdDate.getFullYear()}-${issue._id.toString().slice(-5).toUpperCase()}`;
+
+    try {
+      const user = await User.findById(req.user.userId).select("name email");
+
+      if (user?.email) {
+        const date = createdDate.toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "long",
+          year: "numeric",
+        });
+
+        const emailResult = await sendComplaintRegisteredEmail({
+          to: user.email,
+          name: user.name,
+          complaintId,
+          category: issue.category,
+          address: issue.address,
+          date,
+          status: issue.status,
+        });
+
+        emailSent = emailResult.success;
+        emailError = emailResult.error || null;
+      }
+    } catch (emailLookupError) {
+      emailError = emailLookupError.message;
+    }
+
     return res.status(201).json({
       success: true,
       message: "Issue reported successfully",
       issue,
+      complaintId,
+      emailSent,
+      ...(emailError ? { emailError } : {}),
     });
   } catch (error) {
     next(error);
