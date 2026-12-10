@@ -103,6 +103,31 @@
 	font-size: 15px;
 }
 
+.employee-id-section .employee-upload-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+}
+
+.employee-profile-preview {
+	width: 48px;
+	height: 48px;
+	display: grid;
+	overflow: hidden;
+	place-items: center;
+	border: 1px solid #bfdbfe;
+	border-radius: 50%;
+	background: #dbeafe;
+	color: #2563eb;
+	font-weight: 700;
+}
+
+.employee-profile-preview img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
 .employee-id-section .upload-card {
 	min-width: 0;
 	padding: 18px;
@@ -278,5 +303,9 @@
 	.registration-grid {
 		grid-template-columns: 1fr;
 		gap: 17px;
+	}
+
+	.employee-id-section .employee-upload-grid {
+		grid-template-columns: 1fr;
 	}
 }

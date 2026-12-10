@@ -4,9 +4,19 @@ const path = require('path')
 const connectdb = require('./config/dbConnection')
 const errorHandler =require('./middleware/errorHandler')
 const cors = require("cors")
+const mongoose = require("mongoose")
+const { startOverdueEscalation } = require("./utils/overdueEscalation")
 const app = express()
 const port = process.env.PORT || 5000
 connectdb()
+let overdueEscalationTimer = null
+const startEscalationWorker = () => {
+    if (!overdueEscalationTimer) {
+        overdueEscalationTimer = startOverdueEscalation()
+    }
+}
+mongoose.connection.on("connected", startEscalationWorker)
+if (mongoose.connection.readyState === 1) startEscalationWorker()
 
 
 const dns = require("dns");

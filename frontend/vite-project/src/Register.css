@@ -418,6 +418,21 @@ body {
   margin-bottom: 22px;
 }
 
+.whatsapp-opt-in {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 18px;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.whatsapp-opt-in input {
+  margin-top: 2px;
+  accent-color: #2563eb;
+}
+
 .privacy-icon {
   width: 19px;
   height: 19px;

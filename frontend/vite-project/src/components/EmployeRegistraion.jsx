@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import "../EmployeeRegistration.css";
@@ -25,7 +25,15 @@ export default function EmployeRegistraion() {
 	);
 	const [submitted, setSubmitted] = useState(false);
 	const [submitError, setSubmitError] = useState("");
+	const [profilePic, setProfilePic] = useState(null);
+	const [profilePreview, setProfilePreview] = useState("");
 	const [idProof, setIdProof] = useState(null);
+
+	useEffect(() => {
+		return () => {
+			if (profilePreview) URL.revokeObjectURL(profilePreview);
+		};
+	}, [profilePreview]);
 
 	function handleChange(event) {
 		const { name, value, files } = event.target;
@@ -33,21 +41,33 @@ export default function EmployeRegistraion() {
 			const file = files[0];
 			if (!file) return;
 
-			const allowedTypes = ["image/jpeg", "image/png", "application/pdf"];
+			const allowedTypes =
+				name === "profilepic"
+					? ["image/jpeg", "image/png", "image/webp"]
+					: ["image/jpeg", "image/png", "application/pdf"];
 			if (!allowedTypes.includes(file.type)) {
-				setSubmitError("ID proof must be PDF, JPG or PNG.");
+				setSubmitError(
+					name === "profilepic"
+						? "Profile picture must be JPG, PNG or WEBP."
+						: "ID proof must be PDF, JPG or PNG.",
+				);
 				event.target.value = "";
 				return;
 			}
 
 			if (file.size > 5 * 1024 * 1024) {
-				setSubmitError("ID proof size must not exceed 5 MB.");
+				setSubmitError("The selected file must not exceed 5 MB.");
 				event.target.value = "";
 				return;
 			}
 
 			setSubmitError("");
-			setIdProof(file);
+			if (name === "profilepic") {
+				setProfilePic(file);
+				setProfilePreview(URL.createObjectURL(file));
+			} else {
+				setIdProof(file);
+			}
 		} else {
 			setFormData((current) => ({ ...current, [name]: value }));
 		}
@@ -58,6 +78,10 @@ export default function EmployeRegistraion() {
 		setSubmitted(false);
 		setSubmitError("");
 		try {
+			if (!profilePic) {
+				setSubmitError("Please upload your profile picture.");
+				return;
+			}
 			if (!idProof) {
 				setSubmitError("Please upload your identity proof.");
 				return;
@@ -68,10 +92,13 @@ export default function EmployeRegistraion() {
 					uploadData.append(name, value);
 				}
 			});
+			uploadData.append("profilepic", profilePic);
 			uploadData.append("idproof", idProof);
 			await axios.post(`${API_BASE_URL}/api/employeereg`, uploadData);
 			setSubmitted(true);
 			setFormData(Object.fromEntries(fields.map(({ name }) => [name, ""])));
+			setProfilePic(null);
+			setProfilePreview("");
 			setIdProof(null);
 			event.target.reset();
 		} catch (error) {
@@ -145,8 +172,49 @@ export default function EmployeRegistraion() {
 							{routingError}
 						</p>
 					)}
-					<section className="employee-id-section" aria-labelledby="employee-id-heading">
-						<h2 id="employee-id-heading">Identity Verification</h2>
+					<section className="employee-id-section" aria-labelledby="employee-document-heading">
+						<h2 id="employee-document-heading">Profile and Identity Verification</h2>
+						<div className="employee-upload-grid">
+						<div className="upload-card">
+							<div className="upload-title">
+								<div><h4>Profile Picture</h4><p>Upload an employee photograph</p></div>
+								<div className="employee-profile-preview">
+									{profilePreview ? (
+										<img src={profilePreview} alt="Employee profile preview" />
+									) : (
+										<span>+</span>
+									)}
+								</div>
+							</div>
+							<label className="file-button">
+								<span>{profilePic ? "Change Photo" : "Choose Photo"}</span>
+								<input
+									type="file"
+									name="profilepic"
+									accept="image/jpeg,image/png,image/webp"
+									onChange={handleChange}
+									required
+									className="file-input"
+								/>
+							</label>
+							{profilePic ? (
+								<div className="file-success" role="status" aria-live="polite">
+									<div className="file-status">
+										<span>✓ Profile picture selected</span>
+										<button type="button" onClick={() => {
+											setProfilePic(null);
+											setProfilePreview("");
+											const input = document.querySelector('input[name="profilepic"]');
+											if (input) input.value = "";
+										}}>Remove</button>
+									</div>
+									<p>{profilePic.name}</p>
+									<small>{(profilePic.size / 1024).toFixed(1)} KB</small>
+								</div>
+							) : (
+								<small className="upload-hint">No photo selected · JPG, PNG or WEBP · Maximum 5 MB</small>
+							)}
+						</div>
 						<div className="upload-card">
 							<div className="upload-title">
 								<div><h4>Identity Proof</h4><p>Upload a valid employee ID document</p></div>
@@ -160,6 +228,7 @@ export default function EmployeRegistraion() {
 								<div className="file-status"><span>✓ Identity proof selected</span><button type="button" onClick={() => { setIdProof(null); const input = document.querySelector('input[name="idproof"]'); if (input) input.value = ""; }}>Remove</button></div>
 								<p>{idProof.name}</p><small>{(idProof.size / 1024).toFixed(1)} KB</small>
 							</div> : <small className="upload-hint">No document selected · PDF, JPG or PNG · Maximum 5 MB</small>}
+						</div>
 						</div>
 					</section>
 

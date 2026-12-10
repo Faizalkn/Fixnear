@@ -93,7 +93,15 @@ function App() {
         }
       />
       <Route
-        path="/admin/home"
+        path="/admin"
+        element={
+          <ProtectedRoute allowedRoles={["ADMIN", "SUPER_ADMIN"]}>
+            <Navigate to="/admin/home" replace />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/*"
         element={
           <ProtectedRoute allowedRoles={["ADMIN", "SUPER_ADMIN"]}>
             <AdminHome />

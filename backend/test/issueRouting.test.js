@@ -9,6 +9,10 @@ const {
   getLegacyCategoriesForDepartment,
   getIssueRoutingMetadata,
 } = require("../config/issueRouting");
+const {
+  getDepartmentIssueFilter,
+  getUnassignedFilter,
+} = require("../controller/employeeIssueController");
 
 test("routing metadata lists every department and routes categories only to listed departments", () => {
   assert.equal(DEPARTMENTS.length, 20);
@@ -51,4 +55,27 @@ test("new and legacy complaint names resolve to the same authority routes", () =
       "Road Damage"
     )
   );
+});
+
+test("employee department filters exclude other departments", () => {
+  const pwdFilter = getDepartmentIssueFilter(
+    "Public Works Department (PWD)"
+  );
+  const ksebFilter = getDepartmentIssueFilter(
+    "Kerala State Electricity Board (KSEB)"
+  );
+
+  assert.deepEqual(pwdFilter.$or[0], {
+    routingDepartments: "Public Works Department (PWD)",
+  });
+  assert.deepEqual(ksebFilter.$or[0], {
+    routingDepartments: "Kerala State Electricity Board (KSEB)",
+  });
+
+  const unassignedFilter = getUnassignedFilter("Public Works Department (PWD)");
+  assert.equal(unassignedFilter.assignedTo, null);
+  assert.deepEqual(unassignedFilter.status, {
+    $in: ["Pending", "Verified"],
+  });
+  assert.ok(unassignedFilter.$or);
 });

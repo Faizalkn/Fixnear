@@ -15,7 +15,8 @@ const MyProfile = () => {
     city: "",
     pincode: "",
     phone: "",
-    profilepic: ""
+    profilepic: "",
+    whatsappNotificationsOptIn: false
   });
 
   const [passwords, setPasswords] = useState({
@@ -256,6 +257,24 @@ const MyProfile = () => {
                 ))}
 
               </div>
+
+              <label className="whatsapp-opt-in">
+                <input
+                  type="checkbox"
+                  name="whatsappNotificationsOptIn"
+                  checked={Boolean(profile.whatsappNotificationsOptIn)}
+                  onChange={(event) =>
+                    setProfile({
+                      ...profile,
+                      whatsappNotificationsOptIn: event.target.checked
+                    })
+                  }
+                />
+                <span>
+                  Receive WhatsApp messages from FixNear about my complaints.
+                  I can turn these notifications off at any time.
+                </span>
+              </label>
 
               <div className="profile-form-actions">
                 <button type="submit" disabled={saving}>

@@ -1,6 +1,7 @@
 const ReportIssue = require("../models/issueReport");
 const User = require("../models/userModel");
 const { sendComplaintRegisteredEmail } = require("../utils/emailService");
+const { sendComplaintRegisteredWhatsApp } = require("../utils/whatsappService");
 const {
   getCanonicalIssueCategory,
   getRoutingDepartments,
@@ -52,6 +53,14 @@ const createIssue = async (req, res, next) => {
       routingDepartments: getRoutingDepartments(canonicalCategory),
       description,
       severity: severity || "Medium",
+      statusHistory: [
+        {
+          status: "Pending",
+          changedBy: req.user.userId,
+          changedByModel: "User",
+          note: "Complaint submitted",
+        },
+      ],
       address,
       latitude: lat,
       longitude: lng,
@@ -60,11 +69,15 @@ const createIssue = async (req, res, next) => {
 
     let emailSent = false;
     let emailError = null;
+    let whatsappSent = false;
+    let whatsappError = null;
     const createdDate = issue.createdAt || new Date();
     const complaintId = `FN-${createdDate.getFullYear()}-${issue._id.toString().slice(-5).toUpperCase()}`;
 
     try {
-      const user = await User.findById(req.user.userId).select("name email");
+      const user = await User.findById(req.user.userId).select(
+        "name email phone whatsappNotificationsOptIn"
+      );
 
       if (user?.email) {
         const date = createdDate.toLocaleDateString("en-GB", {
@@ -81,13 +94,37 @@ const createIssue = async (req, res, next) => {
           address: issue.address,
           date,
           status: issue.status,
+          relatedIssue: issue._id,
         });
 
         emailSent = emailResult.success;
         emailError = emailResult.error || null;
       }
+
+      if (user?.whatsappNotificationsOptIn && user.phone) {
+        const date = createdDate.toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "long",
+          year: "numeric",
+        });
+        const whatsappResult = await sendComplaintRegisteredWhatsApp({
+          to: user.phone,
+          name: user.name,
+          complaintId,
+          category: issue.category,
+          address: issue.address,
+          date,
+          status: issue.status,
+          relatedIssue: issue._id,
+          initiatedBy: req.user.userId,
+        });
+
+        whatsappSent = whatsappResult.success;
+        whatsappError = whatsappResult.error || null;
+      }
     } catch (emailLookupError) {
       emailError = emailLookupError.message;
+      whatsappError = emailLookupError.message;
     }
 
     return res.status(201).json({
@@ -96,7 +133,9 @@ const createIssue = async (req, res, next) => {
       issue,
       complaintId,
       emailSent,
+      whatsappSent,
       ...(emailError ? { emailError } : {}),
+      ...(whatsappError ? { whatsappError } : {}),
     });
   } catch (error) {
     next(error);

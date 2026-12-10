@@ -11,7 +11,6 @@ const govEmpUpload = require('../middleware/govEmpMulter')
 const issueUpload = require('../middleware/issueMulter')
 const validateToken = require('../middleware/validateToken')
 const { createIssue } = require('../controller/issueReportController')
-const { getAdminDashboard } = require('../controller/adminDashboardController')
 const { fetchMyIssues } = require('../controller/fetchMyIssuesController')
 router.use(require("../utils/testEmailRoutes"));
 const {
@@ -41,6 +40,7 @@ const { getIssueRoutingMetadata } = require('../config/issueRouting')
 router.route('/metadata/issue-routing').get((req, res) => {
     return res.status(200).json(getIssueRoutingMetadata())
 })
+
 router.route('/reg').post(
     userUpload.fields([
         { name: 'profilepic', maxCount: 1 },
@@ -49,6 +49,7 @@ router.route('/reg').post(
     registerPostData
 )
 router.route('/employeereg').post( govEmpUpload.fields([
+        { name: 'profilepic', maxCount: 1 },
         { name: 'idproof', maxCount: 1 },
     ]),
 
@@ -77,10 +78,11 @@ router.route('/report').post(
     createIssue
 )
 router.route("/myissues").get(validateToken, authorizeRole('USER'), fetchMyIssues);
-router.route('/admin/dashboard').get(
+router.use(
+    '/admin',
     validateToken,
     authorizeRole('ADMIN', 'SUPER_ADMIN'),
-    getAdminDashboard
+    require('./adminRoutes')
 )
 router.route('/employee/dashboard').get(
     validateToken,

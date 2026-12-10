@@ -41,6 +41,18 @@ const userschema = new mongoose.Schema(
       required: true,
       unique: true,
     },
+    whatsappNotificationsOptIn: {
+      type: Boolean,
+      default: false,
+    },
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+    isBlocked: {
+      type: Boolean,
+      default: false,
+    },
     email: {
       type: String,
       required: true,

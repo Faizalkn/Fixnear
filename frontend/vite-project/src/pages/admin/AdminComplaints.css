@@ -1,0 +1,385 @@
+.admin-complaints {
+  display: grid;
+  gap: 18px;
+}
+
+.admin-module-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-module-heading h2 {
+  margin: 0;
+  color: #172554;
+  font-size: 19px;
+}
+
+.admin-module-heading p {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.admin-module-heading > span {
+  padding: 8px 11px;
+  border-radius: 20px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.admin-complaint-filters {
+  display: grid;
+  grid-template-columns: minmax(230px, 2fr) repeat(4, minmax(140px, 1fr));
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #e8edf4;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.admin-complaint-filters input,
+.admin-complaint-filters select,
+.admin-complaint-actions select {
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #dfe6ef;
+  border-radius: 7px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 12px;
+}
+
+.admin-module-error,
+.admin-module-notice {
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.admin-module-error {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.admin-module-notice {
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.admin-module-table-wrap {
+  overflow: auto;
+  border: 1px solid #e8edf4;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.admin-module-table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-module-table th {
+  padding: 13px 12px;
+  border-bottom: 1px solid #e8edf4;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.admin-module-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #edf0f5;
+  color: #475569;
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+.admin-module-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-module-table td strong,
+.admin-module-table td small {
+  display: block;
+}
+
+.admin-module-table td strong {
+  max-width: 220px;
+  overflow: hidden;
+  color: #1e293b;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-module-table td small {
+  max-width: 220px;
+  overflow: hidden;
+  margin-top: 4px;
+  color: #94a3b8;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-module-table td button,
+.admin-module-pagination button,
+.admin-complaint-actions-footer button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.admin-module-table td button:hover,
+.admin-module-pagination button:hover:not(:disabled),
+.admin-complaint-actions-footer button:hover:not(:disabled) {
+  background: #dbeafe;
+}
+
+.admin-module-empty {
+  margin: 0;
+  padding: 40px 18px;
+  border: 1px solid #e8edf4;
+  border-radius: 10px;
+  background: #fff;
+  color: #64748b;
+  text-align: center;
+  font-size: 13px;
+}
+
+.admin-module-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.admin-module-pagination button:disabled,
+.admin-complaint-actions-footer button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.admin-modal-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.admin-complaint-modal {
+  width: min(900px, 100%);
+  max-height: min(90vh, 900px);
+  overflow: auto;
+  padding: 24px;
+  border-radius: 12px;
+  background: #fff;
+  color: #334155;
+  box-shadow: 0 18px 60px rgba(15, 23, 42, 0.25);
+}
+
+.admin-modal-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.admin-modal-heading h2 {
+  margin: 0;
+  color: #172554;
+  font-size: 21px;
+}
+
+.admin-modal-heading p {
+  margin: 6px 0 0;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.admin-modal-heading > button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.admin-complaint-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.admin-complaint-detail-grid div {
+  min-width: 0;
+}
+
+.admin-complaint-detail-grid dt {
+  margin-bottom: 5px;
+  color: #94a3b8;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.admin-complaint-detail-grid dd {
+  margin: 0;
+  color: #334155;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.admin-map-link {
+  display: inline-block;
+  margin-bottom: 16px;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.admin-complaint-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.admin-complaint-images img {
+  width: 120px;
+  height: 90px;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.admin-duplicate-warning {
+  margin: 16px 0;
+  padding: 13px;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 12px;
+}
+
+.admin-duplicate-warning ul {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 0;
+  padding-left: 18px;
+}
+
+.admin-complaint-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 12px;
+}
+
+.admin-complaint-actions label {
+  display: grid;
+  gap: 6px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.admin-complaint-actions-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.admin-complaint-modal h3 {
+  color: #172554;
+  font-size: 15px;
+}
+
+.admin-status-history {
+  display: grid;
+  gap: 11px;
+  padding-left: 20px;
+}
+
+.admin-status-history li {
+  padding-left: 5px;
+  color: #475569;
+  font-size: 12px;
+}
+
+.admin-status-history li strong,
+.admin-status-history li span,
+.admin-status-history li time {
+  display: block;
+}
+
+.admin-status-history li span {
+  margin-top: 3px;
+}
+
+.admin-status-history li time {
+  margin-top: 3px;
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+@media (max-width: 800px) {
+  .admin-complaint-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-complaint-filters input:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-module-heading {
+    flex-direction: column;
+  }
+
+  .admin-complaint-filters,
+  .admin-complaint-detail-grid,
+  .admin-complaint-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-modal-backdrop {
+    padding: 10px;
+  }
+
+  .admin-complaint-modal {
+    max-height: 95vh;
+    padding: 18px;
+  }
+}

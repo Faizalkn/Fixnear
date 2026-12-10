@@ -2,6 +2,7 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const governmentEmployeeModel = require('../models/govEmployeeModel');
 const { DEPARTMENTS } = require("../config/issueRouting");
+const { sendEmployeeRegistrationEmail } = require("../utils/emailService");
 
 const empRegPostData = async (req, res, next) => {
   try {
@@ -16,6 +17,7 @@ const empRegPostData = async (req, res, next) => {
       serviceArea,
       password,
     } = req.body;
+    const profilepic = req.files?.profilepic?.[0]?.filename;
     const idproof = req.files?.idproof?.[0]?.filename;
 
     // Required fields
@@ -28,6 +30,7 @@ const empRegPostData = async (req, res, next) => {
       !designation ||
       !office ||
       !serviceArea ||
+      !profilepic ||
       !idproof ||
       !password
     ) {
@@ -100,6 +103,11 @@ const empRegPostData = async (req, res, next) => {
       error.statusCode = 400;
       throw error;
     }
+    if (!profilepic) {
+      const error = new Error("Please upload your profile picture");
+      error.statusCode = 400;
+      throw error;
+    }
 
     // Password
     if (password.length < 8) {
@@ -121,7 +129,7 @@ const empRegPostData = async (req, res, next) => {
         throw error;
       }
       const hashedPassword = await bcrypt.hash(password, 10);
-      await governmentEmployeeModel.create({
+      const createdEmployee = await governmentEmployeeModel.create({
     name: name,
     email: normalizedEmail,
     phone: phone,
@@ -130,8 +138,19 @@ const empRegPostData = async (req, res, next) => {
     designation: designation,
     office: office,
     serviceArea: serviceArea,
+    profilepic: profilepic,
     idproof:idproof,
     password: hashedPassword
+});
+await sendEmployeeRegistrationEmail({
+  to: createdEmployee.email,
+  name: createdEmployee.name,
+  email: createdEmployee.email,
+  employeeId: createdEmployee.employeeId,
+  department: createdEmployee.department,
+  registrationDate: new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+  }).format(createdEmployee.createdAt),
 });
 
 return res.status(201).json({

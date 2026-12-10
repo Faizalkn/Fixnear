@@ -63,6 +63,22 @@ const governmentEmployeeSchema = new mongoose.Schema(
       trim: true,
     },
 
+    district: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+
     idproof: {
       type: String,
       required: true,

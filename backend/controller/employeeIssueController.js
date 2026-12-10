@@ -6,9 +6,7 @@ const {
   getLegacyCategoriesForDepartment,
 } = require("../config/issueRouting");
 
-const getUnassignedFilter = (department) => ({
-  assignedTo: null,
-  status: { $in: ["Pending", "Verified"] },
+const getDepartmentIssueFilter = (department) => ({
   $or: [
     { routingDepartments: department },
     {
@@ -19,6 +17,12 @@ const getUnassignedFilter = (department) => ({
       ],
     },
   ],
+});
+
+const getUnassignedFilter = (department) => ({
+  assignedTo: null,
+  status: { $in: ["Pending", "Verified"] },
+  ...getDepartmentIssueFilter(department),
 });
 
 const getEmployeeDepartment = async (employeeId) => {
@@ -42,10 +46,13 @@ const getEmployeeDashboard = async (req, res, next) => {
       return res.status(404).json({ message: "Employee not found" });
     }
 
+    const departmentFilter = getDepartmentIssueFilter(employee.department);
+    const assignedFilter = { assignedTo: employeeId, ...departmentFilter };
+
     const [assigned, inProgress, resolved, unassigned] = await Promise.all([
-      Issue.countDocuments({ assignedTo: employeeId }),
-      Issue.countDocuments({ assignedTo: employeeId, status: "In Progress" }),
-      Issue.countDocuments({ assignedTo: employeeId, status: "Resolved" }),
+      Issue.countDocuments(assignedFilter),
+      Issue.countDocuments({ ...assignedFilter, status: "In Progress" }),
+      Issue.countDocuments({ ...assignedFilter, status: "Resolved" }),
       Issue.countDocuments(getUnassignedFilter(employee.department)),
     ]);
 
@@ -59,7 +66,15 @@ const getEmployeeDashboard = async (req, res, next) => {
 
 const getAssignedIssues = async (req, res, next) => {
   try {
-    const issues = await Issue.find({ assignedTo: req.user.userId })
+    const employee = await getEmployeeDepartment(req.user.userId);
+    if (!employee) {
+      return res.status(404).json({ message: "Employee not found" });
+    }
+
+    const issues = await Issue.find({
+      assignedTo: req.user.userId,
+      ...getDepartmentIssueFilter(employee.department),
+    })
       .populate("userId", "name")
       .sort({ updatedAt: -1 });
 
@@ -107,6 +122,14 @@ const claimIssue = async (req, res, next) => {
           assignedTo: req.user.userId,
           status: "Assigned",
         },
+        $push: {
+          statusHistory: {
+            status: "Assigned",
+            changedBy: req.user.userId,
+            changedByModel: "GovernmentEmployee",
+            note: "Complaint claimed by employee",
+          },
+        },
       },
       { new: true, runValidators: true }
     ).populate("userId", "name");
@@ -140,13 +163,29 @@ const unassignIssue = async (req, res, next) => {
       return res.status(400).json({ message: "Invalid issue ID" });
     }
 
+    const employee = await getEmployeeDepartment(req.user.userId);
+    if (!employee) {
+      return res.status(404).json({ message: "Employee not found" });
+    }
+
     const issue = await Issue.findOneAndUpdate(
       {
         _id: req.params.issueId,
         assignedTo: req.user.userId,
         status: { $in: ["Assigned", "In Progress", "Not Resolved"] },
+        ...getDepartmentIssueFilter(employee.department),
       },
-      { $set: { assignedTo: null, status: "Pending" } },
+      {
+        $set: { assignedTo: null, status: "Pending" },
+        $push: {
+          statusHistory: {
+            status: "Pending",
+            changedBy: req.user.userId,
+            changedByModel: "GovernmentEmployee",
+            note: "Complaint returned to unassigned list",
+          },
+        },
+      },
       { new: true, runValidators: true }
     );
 
@@ -173,6 +212,11 @@ const updateAssignedIssue = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.issueId)) {
       return res.status(400).json({ message: "Invalid issue ID" });
+    }
+
+    const employee = await getEmployeeDepartment(req.user.userId);
+    if (!employee) {
+      return res.status(404).json({ message: "Employee not found" });
     }
 
     const { status, resolutionDescription = "" } = req.body;
@@ -213,8 +257,19 @@ const updateAssignedIssue = async (req, res, next) => {
         _id: req.params.issueId,
         assignedTo: req.user.userId,
         status: { $in: ["Assigned", "In Progress", "Not Resolved"] },
+        ...getDepartmentIssueFilter(employee.department),
       },
-      { $set: updates },
+      {
+        $set: updates,
+        $push: {
+          statusHistory: {
+            status,
+            changedBy: req.user.userId,
+            changedByModel: "GovernmentEmployee",
+            note: resolutionNote,
+          },
+        },
+      },
       { new: true, runValidators: true }
     ).populate("userId", "name");
 
@@ -248,4 +303,6 @@ module.exports = {
   claimIssue,
   unassignIssue,
   updateAssignedIssue,
+  getDepartmentIssueFilter,
+  getUnassignedFilter,
 };

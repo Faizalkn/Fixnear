@@ -14,7 +14,7 @@ const profileFields = [
 const getUserProfile = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.userId).select(
-      "name address state district village city pincode profilepic phone"
+      "name address state district village city pincode profilepic phone whatsappNotificationsOptIn"
     );
 
     if (!user) {
@@ -134,6 +134,18 @@ const updateUserProfile = async (req, res, next) => {
     updates.phone = phoneNumber;
     updates.pincode = Number(pincode);
 
+    if (req.body.whatsappNotificationsOptIn !== undefined) {
+      const whatsappOptIn = req.body.whatsappNotificationsOptIn;
+      if (![true, false, "true", "false"].includes(whatsappOptIn)) {
+        const error = new Error("Invalid WhatsApp notification preference");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      updates.whatsappNotificationsOptIn =
+        whatsappOptIn === true || whatsappOptIn === "true";
+    }
+
     if (req.file) {
       updates.profilepic = req.file.filename;
     }
@@ -142,7 +154,9 @@ const updateUserProfile = async (req, res, next) => {
       req.user.userId,
       { $set: updates },
       { new: true, runValidators: true }
-    ).select("name address state district village city pincode profilepic phone");
+    ).select(
+      "name address state district village city pincode profilepic phone whatsappNotificationsOptIn"
+    );
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });

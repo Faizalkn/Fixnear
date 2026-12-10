@@ -18,6 +18,7 @@ const initialData = {
   phone: "",
   email: "",
   password: "",
+  whatsappNotificationsOptIn: false,
 };
 
 const Register = () => {
@@ -38,7 +39,7 @@ const Register = () => {
   }, [preview]);
 
   const handleChange = (e) => {
-    const { name, value, files } = e.target;
+    const { name, value, files, type, checked } = e.target;
 
     if (files) {
       const file = files[0];
@@ -81,7 +82,7 @@ const Register = () => {
     } else {
       setData((prev) => ({
         ...prev,
-        [name]: value,
+        [name]: type === "checkbox" ? checked : value,
       }));
     }
   };
@@ -435,6 +436,19 @@ const Register = () => {
           </section>
 
           {/* PRIVACY NOTE */}
+          <label className="whatsapp-opt-in">
+            <input
+              type="checkbox"
+              name="whatsappNotificationsOptIn"
+              checked={data.whatsappNotificationsOptIn}
+              onChange={handleChange}
+            />
+            <span>
+              I agree to receive WhatsApp messages from FixNear about my
+              complaints. I can turn these notifications off in my profile.
+            </span>
+          </label>
+
           <div className="privacy-note">
             <span className="privacy-icon">i</span>
             <p>

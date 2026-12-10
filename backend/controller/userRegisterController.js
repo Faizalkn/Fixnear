@@ -1,10 +1,12 @@
 const bcrypt=require('bcrypt')
 const userModel = require('../models/userModel')
+const { sendUserRegistrationEmail } = require("../utils/emailService");
 
 
 const registerPostData = async(req,res,next)=>{
 try {
     const{name,address,state,district,village,city,pincode,phone,email,password}=req.body
+    const whatsappOptIn = req.body.whatsappNotificationsOptIn;
     const profilepic = req.files?.profilepic?.[0]?.filename
     const idproof = req.files?.idproof?.[0]?.filename
 
@@ -14,6 +16,14 @@ if (!name || !address || !state || !district || !village || !city || !pincode ||
   error.statusCode = 400;
   throw error;
   };
+if (
+  whatsappOptIn !== undefined &&
+  ![true, false, "true", "false"].includes(whatsappOptIn)
+) {
+  const error = new Error("Invalid WhatsApp notification preference");
+  error.statusCode = 400;
+  throw error;
+}
 // Name
 if (!/^[a-zA-Z\s]+$/.test(name)) {
   const error = new Error("Invalid name");
@@ -79,7 +89,29 @@ if (existingUser) {
     }
 
 const hashedPassword = await bcrypt.hash(password, 10);
-await userModel.create({name,address,state,district,village,city,pincode,profilepic,idproof,phone,email:email.toLowerCase(),password:hashedPassword})
+const createdUser = await userModel.create({
+  name,
+  address,
+  state,
+  district,
+  village,
+  city,
+  pincode,
+  profilepic,
+  idproof,
+  phone,
+  email: email.toLowerCase(),
+  password: hashedPassword,
+  whatsappNotificationsOptIn: whatsappOptIn === true || whatsappOptIn === "true",
+})
+await sendUserRegistrationEmail({
+  to: createdUser.email,
+  name: createdUser.name,
+  email: createdUser.email,
+  registrationDate: new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+  }).format(createdUser.createdAt),
+});
 return res.status(201).json({
       success: true,
       message: "Registration successful"

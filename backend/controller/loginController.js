@@ -7,6 +7,7 @@ const userModel = require("../models/userModel");
 const employeeModel = require("../models/govEmployeeModel");
 const adminModel = require("../models/adminModel");
 const Session = require("../models/sessionModel");
+const AdminActivity = require("../models/adminActivityModel");
 
 const loginPostData = async (req, res, next) => {
   try {
@@ -40,6 +41,21 @@ const loginPostData = async (req, res, next) => {
     if (!account || !account.password) {
       const error = new Error("Invalid credentials");
       error.statusCode = 401;
+      throw error;
+    }
+
+    if (account.isBlocked === true || account.isActive === false) {
+      const error = new Error("This account is currently disabled");
+      error.statusCode = 403;
+      throw error;
+    }
+
+    if (
+      account.role === "GOVERNMENT_EMPLOYEE" &&
+      account.isVerified === false
+    ) {
+      const error = new Error("Your employee account is awaiting admin verification");
+      error.statusCode = 403;
       throw error;
     }
 
@@ -108,6 +124,17 @@ const loginPostData = async (req, res, next) => {
         Date.now() + 7 * 24 * 60 * 60 * 1000
       )
     });
+
+    if (["ADMIN", "SUPER_ADMIN"].includes(account.role)) {
+      await AdminActivity.create({
+        adminId: account._id,
+        action: "Admin login",
+        entityType: "Admin",
+        entityId: account._id,
+      }).catch((activityError) => {
+        console.error("Unable to record admin login activity:", activityError.message);
+      });
+    }
 
     // Store cookie
     res.cookie("refreshToken", refreshToken, {

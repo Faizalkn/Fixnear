@@ -138,6 +138,21 @@
   box-shadow: 0 0 0 3px rgba(40, 117, 213, 0.1);
 }
 
+.whatsapp-opt-in {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.whatsapp-opt-in input {
+  margin-top: 2px;
+  accent-color: #2563eb;
+}
+
 .profile-form-actions {
   display: flex;
   justify-content: flex-end;
