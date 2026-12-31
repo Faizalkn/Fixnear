@@ -2,6 +2,7 @@ const ReportIssue = require("../models/issueReport");
 const User = require("../models/userModel");
 const { sendComplaintRegisteredEmail } = require("../utils/emailService");
 const { sendComplaintRegisteredWhatsApp } = require("../utils/whatsappService");
+const { emitIssueEvent } = require("../config/socket");
 const {
   getCanonicalIssueCategory,
   getRoutingDepartments,
@@ -126,6 +127,8 @@ const createIssue = async (req, res, next) => {
       emailError = emailLookupError.message;
       whatsappError = emailLookupError.message;
     }
+
+    emitIssueEvent("issueCreated", issue, { message: "New issue reported" });
 
     return res.status(201).json({
       success: true,

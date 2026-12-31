@@ -38,6 +38,19 @@
 .employee-registration .nav-text { color: #64748b; font-size: 13px; }
 .employee-registration .nav-text a { margin-left: 5px; color: #2563eb; text-decoration: none; font-weight: 600; }
 
+.citizen-registration-link {
+	margin: -10px auto 24px;
+	color: #64748b;
+	font-size: 13px;
+	text-align: center;
+}
+
+.citizen-registration-link a {
+	color: #2563eb;
+	font-weight: 600;
+	text-decoration: none;
+}
+
 .employee-registration .employee-brand {
 	gap: 10px;
 }

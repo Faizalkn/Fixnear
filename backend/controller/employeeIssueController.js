@@ -5,6 +5,7 @@ const {
   getCanonicalDepartment,
   getLegacyCategoriesForDepartment,
 } = require("../config/issueRouting");
+const { emitIssueEvent } = require("../config/socket");
 
 const getDepartmentIssueFilter = (department) => ({
   $or: [
@@ -135,6 +136,7 @@ const claimIssue = async (req, res, next) => {
     ).populate("userId", "name");
 
     if (issue) {
+      emitIssueEvent("issueAssigned", issue, { message: "Issue claimed" });
       return res.status(200).json({
         message: "Issue assigned to you.",
         issue,
@@ -190,6 +192,7 @@ const unassignIssue = async (req, res, next) => {
     );
 
     if (issue) {
+      emitIssueEvent("issueStatusChanged", issue, { message: "Issue returned to unassigned list" });
       return res.status(200).json({
         message: "Issue returned to the unassigned list.",
       });
@@ -274,6 +277,7 @@ const updateAssignedIssue = async (req, res, next) => {
     ).populate("userId", "name");
 
     if (issue) {
+      emitIssueEvent("issueStatusChanged", issue, { message: "Issue status updated" });
       return res.status(200).json({
         message: "Issue updated successfully.",
         issue,

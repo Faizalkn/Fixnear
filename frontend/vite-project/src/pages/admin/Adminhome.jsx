@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { apiClient } from "../../config";
+import { disconnectSocket } from "../../socket";
 import AdminComplaintMap from "./AdminComplaintMap";
 import AdminComplaints from "./AdminComplaints";
 import AdminEmployees from "./AdminEmployees";
@@ -174,6 +175,8 @@ const AdminHome = () => {
       localStorage.removeItem("accessToken");
       localStorage.removeItem("role");
       localStorage.removeItem("name");
+      localStorage.removeItem("userId");
+      disconnectSocket();
       navigate("/login", { replace: true });
     } catch (requestError) {
       setLogoutError(

@@ -118,6 +118,10 @@ export default function EmployeRegistraion() {
 				<span className="nav-text">Already have an account? <Link to="/login">Login</Link></span>
 			</nav>
 
+			<p className="citizen-registration-link">
+				Are you a citizen? <Link to="/register">Register here</Link>
+			</p>
+
 			<section className="registration-card" aria-labelledby="registration-title">
 				<header className="registration-header">
 					<p className="registration-eyebrow">TEAM MANAGEMENT</p>

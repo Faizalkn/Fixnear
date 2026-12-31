@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { apiClient } from "../../config";
+import { disconnectSocket } from "../../socket";
 import EmployeeAvatar from "./EmployeeAvatar";
 import "./EmployeeDashboard.css";
 
@@ -65,6 +66,8 @@ const EmployeeLayout = ({ title, description, children }) => {
       localStorage.removeItem("accessToken");
       localStorage.removeItem("role");
       localStorage.removeItem("name");
+      localStorage.removeItem("userId");
+      disconnectSocket();
       navigate("/login", { replace: true });
     } catch (error) {
       setLogoutError(

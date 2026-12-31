@@ -1,0 +1,19 @@
+.complete-profile-card {
+  max-width: 650px;
+}
+
+.complete-profile-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+
+.complete-profile-fields .login-field input {
+  font: inherit;
+}
+
+@media (max-width: 560px) {
+  .complete-profile-fields {
+    grid-template-columns: 1fr;
+  }
+}

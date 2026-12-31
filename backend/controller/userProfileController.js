@@ -14,7 +14,7 @@ const profileFields = [
 const getUserProfile = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.userId).select(
-      "name address state district village city pincode profilepic phone whatsappNotificationsOptIn"
+      "name address state district taluk village city pincode profilepic phone whatsappNotificationsOptIn"
     );
 
     if (!user) {

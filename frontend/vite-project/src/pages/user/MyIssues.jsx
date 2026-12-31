@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import UserSidebar from "./UserSidebar";
 import ProfileAvatar from "../../components/ProfileAvatar";
 import { API_BASE_URL, apiClient } from "../../config";
+import { socket } from "../../socket";
 import "./MyIssues.css";
 
 const issueStatuses = [
@@ -73,6 +74,18 @@ const MyIssues = () => {
       active = false;
     };
   }, [reloadCount]);
+
+  useEffect(() => {
+    const refreshIssues = () => setReloadCount((count) => count + 1);
+    socket.on("issueCreated", refreshIssues);
+    socket.on("issueAssigned", refreshIssues);
+    socket.on("issueStatusChanged", refreshIssues);
+    return () => {
+      socket.off("issueCreated", refreshIssues);
+      socket.off("issueAssigned", refreshIssues);
+      socket.off("issueStatusChanged", refreshIssues);
+    };
+  }, []);
 
   useEffect(() => {
     if (!selectedIssue) return undefined;

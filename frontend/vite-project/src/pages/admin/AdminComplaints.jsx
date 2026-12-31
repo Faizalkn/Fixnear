@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiClient } from "../../config";
+import { socket } from "../../socket";
 import "./AdminComplaints.css";
 
 const STATUSES = [
@@ -61,6 +62,18 @@ const AdminComplaints = () => {
       active = false;
     };
   }, [loadComplaints]);
+
+  useEffect(() => {
+    const refreshComplaints = () => loadComplaints(pagination.page);
+    socket.on("issueCreated", refreshComplaints);
+    socket.on("issueAssigned", refreshComplaints);
+    socket.on("issueStatusChanged", refreshComplaints);
+    return () => {
+      socket.off("issueCreated", refreshComplaints);
+      socket.off("issueAssigned", refreshComplaints);
+      socket.off("issueStatusChanged", refreshComplaints);
+    };
+  }, [loadComplaints, pagination.page]);
 
   useEffect(() => {
     apiClient

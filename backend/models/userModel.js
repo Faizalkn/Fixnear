@@ -24,6 +24,9 @@ const userschema = new mongoose.Schema(
     village: {
       type: String,
     },
+    taluk: {
+      type: String,
+    },
     city: {
       type: String,
     },
@@ -38,8 +41,7 @@ const userschema = new mongoose.Schema(
     },
     phone: {
       type: Number,
-      required: true,
-      unique: true,
+      required: false,
     },
     whatsappNotificationsOptIn: {
       type: Boolean,
@@ -60,9 +62,16 @@ const userschema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: true,
+      required: false,
+    },
+    isProfileCompleted: {
+      type: Boolean,
+      default: true,
     },
   },
   { timestamps: true },
 );
+
+userschema.index({ phone: 1 }, { unique: true, sparse: true });
+
  module.exports = mongoose.model("User", userschema);

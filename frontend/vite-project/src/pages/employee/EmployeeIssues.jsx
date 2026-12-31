@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "../../config";
+import { socket } from "../../socket";
 import EmployeeLayout from "./EmployeeLayout";
 
 const EmployeeIssues = ({ mode }) => {
@@ -10,6 +11,7 @@ const EmployeeIssues = ({ mode }) => {
   const [savingIssueId, setSavingIssueId] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -39,7 +41,19 @@ const EmployeeIssues = ({ mode }) => {
     return () => {
       active = false;
     };
-  }, [isUnassigned]);
+  }, [isUnassigned, reloadCount]);
+
+  useEffect(() => {
+    const refreshIssues = () => setReloadCount((count) => count + 1);
+    socket.on("issueCreated", refreshIssues);
+    socket.on("issueAssigned", refreshIssues);
+    socket.on("issueStatusChanged", refreshIssues);
+    return () => {
+      socket.off("issueCreated", refreshIssues);
+      socket.off("issueAssigned", refreshIssues);
+      socket.off("issueStatusChanged", refreshIssues);
+    };
+  }, []);
 
   const updateIssueForm = (issueId, field, value) => {
     setUpdates((current) => ({

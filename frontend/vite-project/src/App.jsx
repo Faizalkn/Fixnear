@@ -14,6 +14,7 @@ import ReportIssue from "./pages/user/ReportIssue";
 import MyIssues from "./pages/user/MyIssues";
 import Advertisements from "./pages/user/Advertisements";
 import MyProfile from "./pages/user/myprofile";
+import CompleteProfile from "./pages/user/CompleteProfile";
 
 function App() {
   return (
@@ -49,6 +50,14 @@ function App() {
         element={
           <ProtectedRoute allowedRoles={["USER"]}>
             <MyProfile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/complete-profile"
+        element={
+          <ProtectedRoute allowedRoles={["USER"]}>
+            <CompleteProfile />
           </ProtectedRoute>
         }
       />

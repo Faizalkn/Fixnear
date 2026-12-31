@@ -109,6 +109,12 @@
   color: #64748b;
 }
 
+.google-login {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
 .register-link a {
   color: #2563eb;
   text-decoration: none;

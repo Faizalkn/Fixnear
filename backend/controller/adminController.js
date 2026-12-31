@@ -8,6 +8,7 @@ const AdminActivity = require("../models/adminActivityModel");
 const Notification = require("../models/notificationModel");
 const { sendEmail } = require("../utils/emailService");
 const { DEPARTMENTS } = require("../config/issueRouting");
+const { emitIssueEvent } = require("../config/socket");
 
 const pageOptions = (query) => {
   const page = Math.max(Number.parseInt(query.page, 10) || 1, 1);
@@ -208,6 +209,7 @@ const updateAdminComplaint = async (req, res, next) => {
       complaint._id,
       `Changed fields: ${Object.keys(updates).join(", ")}`
     );
+    emitIssueEvent("issueStatusChanged", complaint, { message: "Complaint updated by admin" });
     return res.status(200).json({ message: "Complaint updated", complaint });
   } catch (error) {
     return next(error);
@@ -273,6 +275,7 @@ const assignAdminComplaint = async (req, res, next) => {
       complaint._id,
       `Assigned to employee ${employee._id}`
     );
+    emitIssueEvent("issueAssigned", populated, { message: "Complaint assigned", assignedTo: employee._id });
     const employeeNotification = await sendEmail({
       to: employee.email,
       subject: "A FixNear complaint has been assigned to you",
@@ -314,6 +317,7 @@ const escalateAdminComplaint = async (req, res, next) => {
       complaint._id,
       req.body.note || "Complaint escalated by admin"
     );
+    emitIssueEvent("issueStatusChanged", complaint, { message: "Complaint escalated" });
     return res.status(200).json({ message: "Complaint escalated", complaint });
   } catch (error) {
     return next(error);
@@ -348,6 +352,7 @@ const reopenAdminComplaint = async (req, res, next) => {
       complaint._id,
       req.body.note || "Resolved complaint reopened"
     );
+    emitIssueEvent("issueStatusChanged", complaint, { message: "Complaint reopened" });
     return res.status(200).json({ message: "Complaint reopened", complaint });
   } catch (error) {
     return next(error);

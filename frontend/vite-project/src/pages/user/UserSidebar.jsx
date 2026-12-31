@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { apiClient } from "../../config";
+import { disconnectSocket } from "../../socket";
 import ProfileAvatar from "../../components/ProfileAvatar";
 import "./Dashboard.css";
 
@@ -61,6 +62,8 @@ const UserSidebar = () => {
       localStorage.removeItem("accessToken");
       localStorage.removeItem("role");
       localStorage.removeItem("name");
+      localStorage.removeItem("userId");
+      disconnectSocket();
 
       navigate("/login", { replace: true });
 

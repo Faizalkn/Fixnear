@@ -2,6 +2,8 @@ const express = require('express')
 const router = express.Router()
 const {registerPostData} = require('../controller/userRegisterController')
 const{loginPostData, refreshTokenPostData, logoutPostData} =require('../controller/loginController')
+const { googleLogin } = require('../controller/googleAuthController')
+const { completeUserProfile } = require('../controller/completeUserProfileController')
 const {empRegPostData} = require('../controller/govEmpRegController')
 const authorizeRole = require('../middleware/authorizeRole')
 const userUpload = require('../middleware/regMulter')
@@ -55,6 +57,12 @@ router.route('/employeereg').post( govEmpUpload.fields([
 
     empRegPostData)
 router.route('/login').post(loginPostData)
+router.route('/google-login').post(googleLogin)
+router.route('/userprofile/complete').post(
+    validateToken,
+    authorizeRole('USER'),
+    completeUserProfile
+)
 router.route('/refresh').post(refreshTokenPostData)
 router.route('/logout').post(logoutPostData)
 router.route('/userprofile/name').get(validateToken, authorizeRole('USER'), getUserProfileName)

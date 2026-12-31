@@ -1,4 +1,3 @@
-
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
@@ -8,6 +7,8 @@ const employeeModel = require("../models/govEmployeeModel");
 const adminModel = require("../models/adminModel");
 const Session = require("../models/sessionModel");
 const AdminActivity = require("../models/adminActivityModel");
+const User = require("../models/userModel");
+const createAuthSession = require("../utils/createAuthSession");
 
 const loginPostData = async (req, res, next) => {
   try {
@@ -23,18 +24,18 @@ const loginPostData = async (req, res, next) => {
 
     // Find account
     let account = await userModel.findOne({
-      email: normalizedEmail
+      email: normalizedEmail,
     });
 
     if (!account) {
       account = await employeeModel.findOne({
-        email: normalizedEmail
+        email: normalizedEmail,
       });
     }
 
     if (!account) {
       account = await adminModel.findOne({
-        email: normalizedEmail
+        email: normalizedEmail,
       });
     }
 
@@ -54,16 +55,15 @@ const loginPostData = async (req, res, next) => {
       account.role === "GOVERNMENT_EMPLOYEE" &&
       account.isVerified === false
     ) {
-      const error = new Error("Your employee account is awaiting admin verification");
+      const error = new Error(
+        "Your employee account is awaiting admin verification",
+      );
       error.statusCode = 403;
       throw error;
     }
 
     // Verify password
-    const isMatch = await bcrypt.compare(
-      password,
-      account.password
-    );
+    const isMatch = await bcrypt.compare(password, account.password);
 
     if (!isMatch) {
       const error = new Error("Invalid credentials");
@@ -83,48 +83,6 @@ const loginPostData = async (req, res, next) => {
     //   throw error;
     // }
 
-    // Generate session ID
-    const sessionId = crypto.randomUUID();
-
-    // Access token
-    const accessToken = jwt.sign(
-      {
-        userId: account._id,
-        role: account.role
-      },
-      process.env.ACCESS_TOKEN_SECRET,
-      { expiresIn: "15m" }
-    );
-
-    // Refresh token
-    const refreshToken = jwt.sign(
-      {
-        userId: account._id,
-        role: account.role,
-        sessionId,
-        tokenType: "refresh"
-      },
-      process.env.REFRESH_TOKEN_SECRET,
-      { expiresIn: "7d" }
-    );
-
-    // Hash refresh token
-    const refreshTokenHash = crypto
-      .createHash("sha256")
-      .update(refreshToken)
-      .digest("hex");
-
-    // Store session
-    await Session.create({
-      userId: account._id,
-      role: account.role,
-      sessionId,
-      refreshTokenHash,
-      expiresAt: new Date(
-        Date.now() + 7 * 24 * 60 * 60 * 1000
-      )
-    });
-
     if (["ADMIN", "SUPER_ADMIN"].includes(account.role)) {
       await AdminActivity.create({
         adminId: account._id,
@@ -132,18 +90,14 @@ const loginPostData = async (req, res, next) => {
         entityType: "Admin",
         entityId: account._id,
       }).catch((activityError) => {
-        console.error("Unable to record admin login activity:", activityError.message);
+        console.error(
+          "Unable to record admin login activity:",
+          activityError.message,
+        );
       });
     }
 
-    // Store cookie
-    res.cookie("refreshToken", refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: "/"
-    });
+    const accessToken = await createAuthSession(account, res);
 
     return res.status(200).json({
       success: true,
@@ -153,10 +107,10 @@ const loginPostData = async (req, res, next) => {
         id: account._id,
         name: account.name,
         email: account.email,
-        role: account.role
-      }
+        role: account.role,
+        isProfileCompleted: account.role !== "USER" || account.isProfileCompleted !== false,
+      },
     });
-
   } catch (error) {
     next(error);
   }
@@ -215,10 +169,24 @@ const refreshTokenPostData = async (req, res, next) => {
       throw error;
     }
 
+    let isProfileCompleted =
+      decoded.role !== "USER" || decoded.isProfileCompleted !== false;
+    if (decoded.role === "USER" && !isProfileCompleted) {
+      const user = await User.findById(decoded.userId).select(
+        "isProfileCompleted"
+      );
+      if (!user) {
+        const error = new Error("Please log in again");
+        error.statusCode = 401;
+        throw error;
+      }
+      isProfileCompleted = user.isProfileCompleted !== false;
+    }
+
     const accessToken = jwt.sign(
-      { userId: decoded.userId, role: decoded.role },
+      { userId: decoded.userId, role: decoded.role, isProfileCompleted },
       process.env.ACCESS_TOKEN_SECRET,
-      { expiresIn: "15m" }
+      { expiresIn: "15m" },
     );
 
     return res.status(200).json({ success: true, accessToken });
@@ -242,9 +210,11 @@ const logoutPostData = async (req, res, next) => {
         decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
       } catch (error) {
         if (
-          !["JsonWebTokenError", "TokenExpiredError", "NotBeforeError"].includes(
-            error.name
-          )
+          ![
+            "JsonWebTokenError",
+            "TokenExpiredError",
+            "NotBeforeError",
+          ].includes(error.name)
         ) {
           throw error;
         }
@@ -269,7 +239,7 @@ const logoutPostData = async (req, res, next) => {
             refreshTokenHash,
             isRevoked: false,
           },
-          { $set: { isRevoked: true } }
+          { $set: { isRevoked: true } },
         );
       }
     }

@@ -32,6 +32,11 @@ const MyProfile = () => {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [profilePhotoUrl, setProfilePhotoUrl] = useState("");
+  const googleProfilePicture =
+    typeof profile.profilepic === "string" &&
+    /^https:\/\/(?:[^/]+\.)?googleusercontent\.com\//i.test(profile.profilepic)
+      ? profile.profilepic
+      : "";
 
   // Fetch profile
   useEffect(() => {
@@ -61,7 +66,7 @@ const MyProfile = () => {
 
   // Fetch profile photo
   useEffect(() => {
-    if (!profile.profilepic) return;
+    if (!profile.profilepic || googleProfilePicture) return;
 
     const getPhoto = async () => {
       try {
@@ -77,7 +82,7 @@ const MyProfile = () => {
     };
 
     getPhoto();
-  }, [profile.profilepic]);
+  }, [profile.profilepic, googleProfilePicture]);
 
   // Handle input changes
   const handleChange = (e) => {
@@ -178,7 +183,7 @@ const MyProfile = () => {
     }
   };
 
-  const displayedPhoto = preview || profilePhotoUrl;
+  const displayedPhoto = preview || profilePhotoUrl || googleProfilePicture;
 
   return (
     <div className="dashboard-container">

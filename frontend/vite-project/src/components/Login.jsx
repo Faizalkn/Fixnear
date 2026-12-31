@@ -3,6 +3,9 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import "../Login.css";
 import { apiClient } from "../config";
+import { GoogleLogin } from "@react-oauth/google";
+import { authenticateWithGoogle } from "../utils/googleAuth";
+import { connectSocket } from "../socket";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -32,9 +35,19 @@ console.log("Backend response:", response.data);
       localStorage.setItem("accessToken", accessToken);
       localStorage.setItem("role", user.role);
       localStorage.setItem("name", user.name);
+      localStorage.setItem("userId", user.id);
+      localStorage.setItem(
+        "isProfileCompleted",
+        String(user.isProfileCompleted !== false)
+      );
+      connectSocket();
 
       if (user.role === "USER") {
-        navigate("/user/home");
+        navigate(
+          user.isProfileCompleted === false
+            ? "/complete-profile"
+            : "/user/home",
+        );
 
       } else if (user.role === "GOVERNMENT_EMPLOYEE") {
         navigate("/employee/home");
@@ -49,6 +62,28 @@ console.log("Backend response:", response.data);
     } catch (err) {
       setError(
         err.response?.data?.message || "Invalid email or password"
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async (credentialResponse) => {
+    setError("");
+    setLoading(true);
+
+    try {
+      const user = await authenticateWithGoogle(credentialResponse.credential);
+      navigate(
+        user.isProfileCompleted === false
+          ? "/complete-profile"
+          : "/user/home",
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Unable to sign in with Google."
       );
     } finally {
       setLoading(false);
@@ -100,6 +135,14 @@ console.log("Backend response:", response.data);
           </button>
 
         </form>
+
+        <div className="google-login">
+          <GoogleLogin
+            onSuccess={handleGoogleLogin}
+            onError={() => setError("Google sign-in failed. Please try again.")}
+            useOneTap={false}
+          />
+        </div>
 
         <p className="register-link">
           Don't have an account? <Link to="/register">Register</Link>

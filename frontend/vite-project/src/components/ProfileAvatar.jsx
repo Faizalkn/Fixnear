@@ -9,8 +9,23 @@ const ProfileAvatar = ({ name, className }) => {
     let objectUrl;
 
     apiClient
-      .get("/api/userprofile/photo", { responseType: "blob" })
+      .get("/api/userprofile")
+      .then((profileResponse) => {
+        const profilePicture = profileResponse.data.profilepic;
+        if (
+          typeof profilePicture === "string" &&
+          /^https:\/\/(?:[^/]+\.)?googleusercontent\.com\//i.test(profilePicture)
+        ) {
+          if (active) setImageUrl(profilePicture);
+          return null;
+        }
+
+        return apiClient.get("/api/userprofile/photo", {
+          responseType: "blob",
+        });
+      })
       .then((response) => {
+        if (!response) return;
         objectUrl = URL.createObjectURL(response.data);
         if (active) {
           setImageUrl(objectUrl);

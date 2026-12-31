@@ -2,8 +2,10 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import { GoogleLogin } from "@react-oauth/google";
 import "../Register.css";
 import { API_BASE_URL } from "../config";
+import { authenticateWithGoogle } from "../utils/googleAuth";
 
 const initialData = {
   name: "",
@@ -28,6 +30,7 @@ const Register = () => {
   const [preview, setPreview] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -149,6 +152,28 @@ const Register = () => {
     }
   };
 
+  const handleGoogleSignUp = async (credentialResponse) => {
+    setError("");
+    setGoogleLoading(true);
+
+    try {
+      const user = await authenticateWithGoogle(credentialResponse.credential);
+      navigate(
+        user.isProfileCompleted === false
+          ? "/complete-profile"
+          : "/user/home",
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Unable to sign up with Google.",
+      );
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
   return (
     <div className="registration-page">
 
@@ -179,6 +204,17 @@ const Register = () => {
           <p>
             Register to report local issues and help improve your community.
           </p>
+        </div>
+
+        <div className="google-signup">
+          <span className="google-signup-label">
+            {googleLoading ? "Signing in with Google..." : "Sign up with Google"}
+          </span>
+          <GoogleLogin
+            onSuccess={handleGoogleSignUp}
+            onError={() => setError("Google sign-up failed. Please try again.")}
+            useOneTap={false}
+          />
         </div>
 
         <form className="reg-card" onSubmit={handleSubmit}>

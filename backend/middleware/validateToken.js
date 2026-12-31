@@ -27,12 +27,22 @@ const validate = (req, res, next) => {
                 return next(error);
             }
 
+            if (
+                decoded.role === "USER" &&
+                decoded.isProfileCompleted === false &&
+                req.path !== "/userprofile/complete"
+            ) {
+                const error = new Error("Please complete your profile first");
+                error.statusCode = 403;
+                return next(error);
+            }
+
             req.user = {
                 userId: decoded.userId,
                 role: decoded.role
             };
 
-            next();
+            return next();
         }
     );
 };

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { connectSocket } from "./socket";
 
 const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -56,12 +57,14 @@ apiClient.interceptors.response.use(
 
       const accessToken = await refreshRequest;
       localStorage.setItem("accessToken", accessToken);
+      connectSocket();
       originalRequest.headers.Authorization = `Bearer ${accessToken}`;
       return apiClient(originalRequest);
     } catch (refreshError) {
       localStorage.removeItem("accessToken");
       localStorage.removeItem("role");
       localStorage.removeItem("name");
+      localStorage.removeItem("userId");
       return Promise.reject(refreshError);
     }
   }

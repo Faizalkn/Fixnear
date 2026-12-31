@@ -98,6 +98,20 @@ body {
   line-height: 1.6;
 }
 
+.google-signup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto 24px;
+}
+
+.google-signup-label {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* FORM CARD */
 .reg-card {
   background: #ffffff;

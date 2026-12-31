@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from "react";
+import { apiClient } from "../../config";
 import UserSidebar from "./UserSidebar";
 import ProfileAvatar from "../../components/ProfileAvatar";
 import "./Advertisements.css";
@@ -15,6 +16,8 @@ const Advertisements = () => {
     () => localStorage.getItem("name") || "User"
   );
   const [duration, setDuration] = useState("7");
+  const [paymentStatus, setPaymentStatus] = useState("");
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
   const [formData, setFormData] = useState({
     businessName: "",
@@ -50,6 +53,108 @@ const Advertisements = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+  };
+
+  const loadRazorpayScript = () =>
+    new Promise((resolve, reject) => {
+      if (window.Razorpay) {
+        resolve(true);
+        return;
+      }
+
+      const script = document.querySelector(
+        'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+      );
+
+      if (script) {
+        script.addEventListener("load", () => resolve(true));
+        script.addEventListener("error", () => reject(new Error("Unable to load Razorpay")));
+        return;
+      }
+
+      const newScript = document.createElement("script");
+      newScript.src = "https://checkout.razorpay.com/v1/checkout.js";
+      newScript.onload = () => resolve(true);
+      newScript.onerror = () => reject(new Error("Unable to load Razorpay"));
+      document.body.appendChild(newScript);
+    });
+
+  const handlePayment = async (event) => {
+    const form = event.currentTarget.form;
+    if (!form || !form.reportValidity()) {
+      return;
+    }
+
+    setIsProcessingPayment(true);
+    setPaymentStatus("");
+
+    try {
+      await loadRazorpayScript();
+
+      const { data } = await apiClient.post("/api/payment/create-order", {
+        amount: advertisementPrice,
+      });
+
+      if (!data?.success || !data?.order?.id) {
+        throw new Error("Unable to create payment order");
+      }
+
+      const options = {
+        key: data.keyId,
+        amount: data.order.amount,
+        currency: data.order.currency,
+        name: "FixNear",
+        description: `${duration}-day advertisement`,
+        order_id: data.order.id,
+        prefill: {
+          name: formData.contactPerson,
+          email: formData.contactEmail,
+          contact: formData.contactPhone,
+        },
+        theme: { color: "#1858a6" },
+        handler: async (response) => {
+          try {
+            const verification = await apiClient.post(
+              "/api/payment/verify-payment",
+              response
+            );
+
+            if (verification.data?.success) {
+              setPaymentStatus("Payment verified successfully.");
+            } else {
+              throw new Error("Payment verification failed");
+            }
+          } catch (error) {
+            setPaymentStatus(
+              error.response?.data?.message ||
+                error.message ||
+                "Payment verification failed."
+            );
+          } finally {
+            setIsProcessingPayment(false);
+          }
+        },
+        modal: {
+          ondismiss: () => setIsProcessingPayment(false),
+        },
+      };
+
+      const razorpay = new window.Razorpay(options);
+      razorpay.on("payment.failed", (response) => {
+        setPaymentStatus(
+          response.error?.description || "Payment failed. Please try again."
+        );
+        setIsProcessingPayment(false);
+      });
+      razorpay.open();
+    } catch (error) {
+      setPaymentStatus(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to start payment."
+      );
+      setIsProcessingPayment(false);
+    }
   };
 
   return (
@@ -364,18 +469,19 @@ const Advertisements = () => {
               <button
                 type="button"
                 className="advertisement-payment-button"
-                disabled
-                title="Razorpay payment is not configured yet."
+                disabled={isProcessingPayment}
+                onClick={handlePayment}
               >
                 <i className="fa-solid fa-lock"></i>
-                Proceed to Payment
+                {isProcessingPayment ? "Processing..." : "Proceed to Payment"}
               </button>
             </div>
 
-            <p className="advertisement-unavailable-notice" role="status">
-              Advertisement submissions and Razorpay payments are not available
-              yet. Your details will not be saved.
-            </p>
+            {paymentStatus && (
+              <p className="advertisement-unavailable-notice" role="status">
+                {paymentStatus}
+              </p>
+            )}
           </form>
 
           {/* Information */}
