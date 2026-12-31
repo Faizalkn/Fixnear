@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { useEffect } from "react";
 
 import Register from "./components/userRegistration";
 import EmployeRegistraion from "./components/EmployeRegistraion";
@@ -16,7 +17,45 @@ import Advertisements from "./pages/user/Advertisements";
 import MyProfile from "./pages/user/myprofile";
 import CompleteProfile from "./pages/user/CompleteProfile";
 
+const pageTitles = {
+  "/": "Home",
+  "/register": "Create Account",
+  "/govempreg": "Employee Registration",
+  "/login": "Sign In",
+  "/advertisements": "Advertisements",
+  "/donation": "Advertisements",
+  "/report-issue": "Report an Issue",
+  "/my-issues": "My Issues",
+  "/profile": "My Profile",
+  "/complete-profile": "Complete Your Profile",
+  "/user/home": "Citizen Dashboard",
+  "/employee/home": "Employee Dashboard",
+  "/employee/assigned": "Assigned Issues",
+  "/employee/unassigned": "Unassigned Issues",
+  "/employee/profile": "Employee Profile",
+  "/admin/home": "Admin Dashboard",
+  "/admin/users": "Citizen Management",
+  "/admin/employees": "Employee Management",
+  "/admin/map": "Complaint Map",
+  "/admin/complaints": "Complaint Management",
+  "/admin/recent": "Recent Complaints",
+  "/admin/reports": "Reports & Analytics",
+  "/admin/notifications": "Notifications",
+  "/admin/activity": "Recent Activity",
+  "/admin/profile": "Admin Profile",
+};
+
 function App() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const pageTitle =
+      pageTitles[pathname] ||
+      (pathname.startsWith("/admin/") ? "Admin Dashboard" : "Page Not Found");
+
+    document.title = `FixNear | ${pageTitle}`;
+  }, [pathname]);
+
   return (
     <Routes>
       {/* Public routes */}
