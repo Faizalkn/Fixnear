@@ -142,7 +142,7 @@ const empRegPostData = async (req, res, next) => {
     idproof:idproof,
     password: hashedPassword
 });
-await sendEmployeeRegistrationEmail({
+void sendEmployeeRegistrationEmail({
   to: createdEmployee.email,
   name: createdEmployee.name,
   email: createdEmployee.email,
@@ -151,7 +151,7 @@ await sendEmployeeRegistrationEmail({
   registrationDate: new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
   }).format(createdEmployee.createdAt),
-});
+}).catch((error) => console.error("Email notification failed:", error.message));
 
 return res.status(201).json({
     success: true,

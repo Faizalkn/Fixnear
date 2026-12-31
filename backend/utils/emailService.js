@@ -1,5 +1,3 @@
-
-const nodemailer = require("nodemailer");
 const mongoose = require("mongoose");
 const Notification = require("../models/notificationModel");
 
@@ -11,21 +9,9 @@ const recordEmailNotification = async (entry) => {
   await Notification.create({ channel: "email", ...entry });
 };
 
-const transporter = nodemailer.createTransport({
-  host: process.env.BREVO_SMTP_HOST,
-  port: Number(process.env.BREVO_SMTP_PORT) || 587,
-  secure: false,
-  auth: {
-    user: process.env.BREVO_SMTP_USER,
-    pass: process.env.BREVO_SMTP_KEY,
-  },
-});
-
 const validateEmailConfig = () => {
   const missing = [
-    ["BREVO_SMTP_HOST", process.env.BREVO_SMTP_HOST],
-    ["BREVO_SMTP_USER", process.env.BREVO_SMTP_USER],
-    ["BREVO_SMTP_KEY", process.env.BREVO_SMTP_KEY],
+    ["BREVO_API_KEY", process.env.BREVO_API_KEY],
     ["EMAIL_FROM", process.env.EMAIL_FROM],
   ].filter(([, value]) => !value).map(([name]) => name);
 
@@ -34,9 +20,38 @@ const validateEmailConfig = () => {
   }
 };
 
+const requestBrevo = async (path, payload) => {
+  const signal = AbortSignal.timeout(10_000);
+  try {
+    const response = await fetch("https://api.brevo.com/v3" + path, {
+      method: payload ? "POST" : "GET",
+      headers: {
+        "api-key": process.env.BREVO_API_KEY,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      redirect: "error",
+      body: JSON.stringify(payload),
+      signal,
+    });
+    const data = await response.json().catch(() => null);
+    signal.throwIfAborted();
+    if (!response.ok) {
+      const detail = String(data?.message || response.statusText)
+        .replaceAll(process.env.BREVO_API_KEY, "[redacted]");
+      throw new Error(`Brevo HTTP ${response.status}: ${detail}`);
+    }
+    if (!data) throw new Error("Invalid Brevo response");
+    return data;
+  } catch (error) {
+    if (signal.aborted) throw new Error("Brevo request timed out after 10 seconds");
+    throw error;
+  }
+};
+
 const verifyEmailService = async () => {
   validateEmailConfig();
-  await transporter.verify();
+  await requestBrevo("/account");
   return { success: true };
 };
 
@@ -55,15 +70,16 @@ const sendEmail = async ({
       throw new Error("Email recipient is required");
     }
 
-    const info = await transporter.sendMail({
-      from: {
+    const info = await requestBrevo("/smtp/email", {
+      sender: {
         name: process.env.EMAIL_FROM_NAME || "FixNear",
-        address: process.env.EMAIL_FROM,
+        email: process.env.EMAIL_FROM,
       },
-      to,
+      to: [{ email: to }],
       subject,
-      html,
+      htmlContent: html,
     });
+    if (!info.messageId) throw new Error("Missing Brevo message ID");
 
     console.log("Email sent:", info.messageId);
     await recordEmailNotification({
@@ -202,6 +218,15 @@ const sendUserRegistrationEmail = async ({ to, name, email, registrationDate }) 
   });
 };
 
+const sendWelcomeEmail = ({ name, email, createdAt }) => {
+  void sendUserRegistrationEmail({
+    to: email,
+    name,
+    email,
+    registrationDate: new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(createdAt),
+  }).catch((error) => console.error("Email notification failed:", error.message));
+};
+
 const buildEmployeeRegistrationEmail = ({
   name,
   email,
@@ -260,6 +285,7 @@ const sendEmployeeRegistrationEmail = async ({
 };
 
 module.exports = {
+  sendWelcomeEmail,
   sendEmail,
   verifyEmailService,
   buildComplaintRegisteredEmail,

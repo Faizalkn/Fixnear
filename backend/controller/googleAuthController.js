@@ -1,3 +1,4 @@
+const { sendWelcomeEmail } = require("../utils/emailService");
 const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/userModel");
 const employeeModel = require("../models/govEmployeeModel");
@@ -67,7 +68,7 @@ const googleLogin = async (req, res, next) => {
       }
 
       try {
-        account = await User.findOneAndUpdate(
+        const result = await User.findOneAndUpdate(
           { email },
           {
             $setOnInsert: {
@@ -79,11 +80,14 @@ const googleLogin = async (req, res, next) => {
           },
           {
             new: true,
+            includeResultMetadata: true,
             upsert: true,
             runValidators: true,
             setDefaultsOnInsert: true,
           },
         );
+        account = result.value;
+        if (result.lastErrorObject?.upserted) sendWelcomeEmail(account);
       } catch (error) {
         if (error.code !== 11000) {
           throw error;

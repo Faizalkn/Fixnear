@@ -1,6 +1,6 @@
 const bcrypt=require('bcrypt')
 const userModel = require('../models/userModel')
-const { sendUserRegistrationEmail } = require("../utils/emailService");
+const { sendWelcomeEmail } = require("../utils/emailService");
 
 
 const registerPostData = async(req,res,next)=>{
@@ -104,14 +104,7 @@ const createdUser = await userModel.create({
   password: hashedPassword,
   whatsappNotificationsOptIn: whatsappOptIn === true || whatsappOptIn === "true",
 })
-await sendUserRegistrationEmail({
-  to: createdUser.email,
-  name: createdUser.name,
-  email: createdUser.email,
-  registrationDate: new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-  }).format(createdUser.createdAt),
-});
+sendWelcomeEmail(createdUser);
 return res.status(201).json({
       success: true,
       message: "Registration successful"

@@ -87,7 +87,7 @@ const createIssue = async (req, res, next) => {
           year: "numeric",
         });
 
-        const emailResult = await sendComplaintRegisteredEmail({
+        void sendComplaintRegisteredEmail({
           to: user.email,
           name: user.name,
           complaintId,
@@ -96,10 +96,9 @@ const createIssue = async (req, res, next) => {
           date,
           status: issue.status,
           relatedIssue: issue._id,
-        });
+        }).catch((error) => console.error("Email notification failed:", error.message));
 
-        emailSent = emailResult.success;
-        emailError = emailResult.error || null;
+        emailSent = null; // The background send records its outcome in notification history.
       }
 
       if (user?.whatsappNotificationsOptIn && user.phone) {
