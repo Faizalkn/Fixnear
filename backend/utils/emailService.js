@@ -39,12 +39,15 @@ const requestBrevo = async (path, payload) => {
     if (!response.ok) {
       const detail = String(data?.message || response.statusText)
         .replaceAll(process.env.BREVO_API_KEY, "[redacted]");
-      throw new Error(`Brevo HTTP ${response.status}: ${detail}`);
+      throw Object.assign(new Error(`Brevo HTTP ${response.status}: ${detail}`), {
+        retryable: response.status === 429 || response.status >= 500,
+      });
     }
     if (!data) throw new Error("Invalid Brevo response");
     return data;
   } catch (error) {
-    if (signal.aborted) throw new Error("Brevo request timed out after 10 seconds");
+    if (signal.aborted) throw Object.assign(new Error("Brevo request timed out after 10 seconds"), { retryable: true });
+    if (error instanceof TypeError) error.retryable = true;
     throw error;
   }
 };
@@ -105,7 +108,7 @@ const sendEmail = async ({
     }).catch((historyError) => {
       console.error("Unable to record failed email notification:", historyError.message);
     });
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, ...(error.retryable && { retryable: true }) };
   }
 };
 
@@ -218,15 +221,6 @@ const sendUserRegistrationEmail = async ({ to, name, email, registrationDate }) 
   });
 };
 
-const sendWelcomeEmail = ({ name, email, createdAt }) => {
-  void sendUserRegistrationEmail({
-    to: email,
-    name,
-    email,
-    registrationDate: new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(createdAt),
-  }).catch((error) => console.error("Email notification failed:", error.message));
-};
-
 const buildEmployeeRegistrationEmail = ({
   name,
   email,
@@ -285,7 +279,6 @@ const sendEmployeeRegistrationEmail = async ({
 };
 
 module.exports = {
-  sendWelcomeEmail,
   sendEmail,
   verifyEmailService,
   buildComplaintRegisteredEmail,

@@ -5,7 +5,7 @@ export const authenticateWithGoogle = async (credential) => {
     throw new Error("Google did not return an ID token.");
   }
 
-  const { data } = await apiClient.post("/api/google-login", { credential });
+  const { data } = await apiClient.post("/api/google-login", { credential }, { timeout: 120000 });
   const { accessToken, user } = data;
 
   if (!accessToken || user?.role !== "USER" || !user.id) {

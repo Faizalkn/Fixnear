@@ -18,19 +18,17 @@ const pageOptions = (query) => {
 
 const safeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const getDescriptionSimilarity = (first, second) => {
-  const toWords = (value) =>
-    new Set(
-      String(value || "")
-        .toLowerCase()
-        .match(/[a-z0-9]{3,}/g) || []
-    );
-  const firstWords = toWords(first);
-  const secondWords = toWords(second);
+const descriptionWords = (value) =>
+  new Set(String(value || "").toLowerCase().match(/[a-z0-9]{3,}/g) || []);
+
+const getDescriptionSimilarity = (firstWords, description) => {
+  const secondWords = descriptionWords(description);
   if (!firstWords.size || !secondWords.size) return 0;
-  const intersection = [...firstWords].filter((word) => secondWords.has(word)).length;
-  const union = new Set([...firstWords, ...secondWords]).size;
-  return intersection / union;
+  let intersection = 0;
+  for (const word of secondWords) {
+    if (firstWords.has(word)) intersection++;
+  }
+  return intersection / (firstWords.size + secondWords.size - intersection);
 };
 
 const recordActivity = (adminId, action, entityType, entityId, details = "") =>
@@ -118,13 +116,11 @@ const getAdminComplaint = async (req, res, next) => {
       .sort({ createdAt: -1 })
       .limit(10)
       .lean();
+    const words = descriptionWords(complaint.description);
     const duplicateCandidates = nearbyCandidates
       .map((candidate) => ({
         ...candidate,
-        similarity: getDescriptionSimilarity(
-          complaint.description,
-          candidate.description
-        ),
+        similarity: getDescriptionSimilarity(words, candidate.description),
       }))
       .filter(
         (candidate) =>

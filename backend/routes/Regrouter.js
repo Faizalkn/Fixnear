@@ -1,5 +1,10 @@
 const express = require('express')
 const router = express.Router()
+const { requestTiming, measureUpload } = require("../utils/requestTiming")
+const { notifyAfterResponse } = require("../utils/notificationQueue")
+const User = require("../models/userModel")
+const Employee = require("../models/govEmployeeModel")
+const Issue = require("../models/issueReport")
 const {registerPostData} = require('../controller/userRegisterController')
 const{loginPostData, refreshTokenPostData, logoutPostData} =require('../controller/loginController')
 const { googleLogin } = require('../controller/googleAuthController')
@@ -44,21 +49,26 @@ router.route('/metadata/issue-routing').get((req, res) => {
 })
 
 router.route('/reg').post(
-    userUpload.fields([
+    requestTiming,
+    notifyAfterResponse(User),
+    measureUpload(userUpload.fields([
         { name: 'profilepic', maxCount: 1 },
         { name: 'idproof', maxCount: 1 },
-    ]),
+    ])),
     registerPostData
 )
-router.route('/employeereg').post( govEmpUpload.fields([
+router.route('/employeereg').post(
+    requestTiming,
+    notifyAfterResponse(Employee),
+    measureUpload(govEmpUpload.fields([
         { name: 'profilepic', maxCount: 1 },
         { name: 'idproof', maxCount: 1 },
-    ]),
-
+    ])),
     empRegPostData)
 router.route('/login').post(loginPostData)
-router.route('/google-login').post(googleLogin)
+router.route('/google-login').post(requestTiming, notifyAfterResponse(User), googleLogin)
 router.route('/userprofile/complete').post(
+    requestTiming,
     validateToken,
     authorizeRole('USER'),
     completeUserProfile
@@ -80,9 +90,11 @@ router.route('/userprofile/password').patch(
     changeUserPassword
 )
 router.route('/report').post(
+    requestTiming,
     validateToken,
     authorizeRole('USER'),
-    issueUpload.array('images', 5),
+    notifyAfterResponse(Issue),
+    measureUpload(issueUpload.array('images', 5)),
     createIssue
 )
 router.route("/myissues").get(validateToken, authorizeRole('USER'), fetchMyIssues);

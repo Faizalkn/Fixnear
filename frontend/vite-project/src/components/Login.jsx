@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import "../Login.css";
 import { apiClient } from "../config";
@@ -13,17 +13,18 @@ const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const inFlight = useRef(false);
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
 
     try {
-      const response = await apiClient.post("/api/login", { email, password });
-
-console.log("Backend response:", response.data);
+      const response = await apiClient.post("/api/login", { email, password }, { timeout: 120000 });
 
       const { accessToken, user } = response.data;
 
@@ -64,12 +65,15 @@ console.log("Backend response:", response.data);
         err.response?.data?.message || "Invalid email or password"
       );
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   };
 
   const handleGoogleLogin = async (credentialResponse) => {
     setError("");
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
 
     try {
@@ -86,6 +90,7 @@ console.log("Backend response:", response.data);
           "Unable to sign in with Google."
       );
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   };

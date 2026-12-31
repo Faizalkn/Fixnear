@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
@@ -29,6 +29,7 @@ const Register = () => {
   const [data, setData] = useState(initialData);
   const [preview, setPreview] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
+  const inFlight = useRef(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
@@ -115,6 +116,8 @@ const Register = () => {
       return;
     }
 
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
 
     try {
@@ -128,7 +131,8 @@ const Register = () => {
 
       const res = await axios.post(
         `${API_BASE_URL}/api/reg`,
-        formData
+        formData,
+        { timeout: 180000 }
       );
 
       setSuccess(res.data.message || "Registration successful!");
@@ -141,19 +145,20 @@ const Register = () => {
         navigate("/login");
       }, 1500);
     } catch (err) {
-      console.error("Registration error:", err.response?.data || err);
-
       setError(
         err.response?.data?.message ||
         "Registration failed. Please try again."
       );
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   };
 
   const handleGoogleSignUp = async (credentialResponse) => {
     setError("");
+    if (inFlight.current) return;
+    inFlight.current = true;
     setGoogleLoading(true);
 
     try {
@@ -170,6 +175,7 @@ const Register = () => {
           "Unable to sign up with Google.",
       );
     } finally {
+      inFlight.current = false;
       setGoogleLoading(false);
     }
   };
@@ -497,7 +503,7 @@ const Register = () => {
           <button
             type="submit"
             className="register-submit"
-            disabled={loading}
+            disabled={loading || googleLoading}
           >
             {loading ? "Creating Account..." : "Create Account →"}
           </button>

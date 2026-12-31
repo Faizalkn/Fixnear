@@ -19,10 +19,6 @@ const replaceModule = (request, exports) => {
   };
 };
 
-const welcomeRecipients = [];
-replaceModule("../utils/emailService", {
-  sendWelcomeEmail: (account) => welcomeRecipients.push(account.email),
-});
 const createdUsers = [];
 let existingUser = null;
 let googlePayload = {
@@ -41,9 +37,9 @@ const existingAccount = {
 const userModel = {
   findOne: async () => existingUser,
   findOneAndUpdate: async (filter, update, options) => {
-    assert.equal(options.includeResultMetadata, true);
+    assert.equal(options.returnDocument, "after");
     createdUsers.push({ filter, update });
-    return { value: existingAccount, lastErrorObject: { upserted: existingAccount._id } };
+    return existingAccount;
   },
 };
 
@@ -108,7 +104,7 @@ test("Google login creates an incomplete user from verified identity and issues 
   assert.equal(nextError, undefined);
   assert.equal(response.statusCode, 200);
   assert.equal(createdUsers.length, 1);
-  assert.deepEqual(welcomeRecipients, ["person@example.com"]);
+  assert.ok(createdUsers[0].update.$setOnInsert.notificationDue instanceof Date);
   assert.equal(createdUsers[0].filter.email, "person@example.com");
   assert.equal(createdUsers[0].update.$setOnInsert.name, "Verified Person");
   assert.equal(
@@ -157,7 +153,7 @@ test("Google login reuses an existing account instead of creating a duplicate", 
   );
 
   assert.equal(createdUsers.length, 1);
-  assert.deepEqual(welcomeRecipients, ["person@example.com"]);
+  assert.ok(createdUsers[0].update.$setOnInsert.notificationDue instanceof Date);
   assert.equal(responseBody.user.id, existingAccount._id);
   assert.equal(responseBody.user.isProfileCompleted, false);
 });

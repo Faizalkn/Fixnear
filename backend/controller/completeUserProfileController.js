@@ -1,3 +1,4 @@
+const { timed } = require("../utils/requestTiming");
 const User = require("../models/userModel");
 const jwt = require("jsonwebtoken");
 
@@ -40,10 +41,10 @@ const completeUserProfile = async (req, res, next) => {
     }
 
     const phone = Number(profile.phone);
-    const existingPhone = await User.findOne({
+    const existingPhone = await timed(req, "duplicateLookup", () => User.findOne({
       phone,
       _id: { $ne: req.user.userId },
-    }).select("_id");
+    }).select("_id"));
 
     if (existingPhone) {
       const error = new Error("Phone number already exists");
@@ -51,7 +52,7 @@ const completeUserProfile = async (req, res, next) => {
       throw error;
     }
 
-    const user = await User.findByIdAndUpdate(
+    const user = await timed(req, "profileSave", () => User.findByIdAndUpdate(
       req.user.userId,
       {
         $set: {
@@ -61,8 +62,8 @@ const completeUserProfile = async (req, res, next) => {
           isProfileCompleted: true,
         },
       },
-      { new: true, runValidators: true },
-    ).select("name email role isProfileCompleted");
+      { returnDocument: "after", runValidators: true },
+    ).select("name email role isProfileCompleted"));
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });

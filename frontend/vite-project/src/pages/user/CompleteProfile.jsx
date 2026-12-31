@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiClient } from "../../config";
 import "../../Login.css";
@@ -18,6 +18,7 @@ const CompleteProfile = () => {
   const navigate = useNavigate();
   const [profile, setProfile] = useState(initialProfile);
   const [error, setError] = useState("");
+  const inFlight = useRef(false);
   const [loading, setLoading] = useState(false);
 
   const handleChange = (event) => {
@@ -28,12 +29,15 @@ const CompleteProfile = () => {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
 
     try {
       const { data } = await apiClient.post(
         "/api/userprofile/complete",
-        profile
+        profile,
+        { timeout: 120000 }
       );
       localStorage.setItem("accessToken", data.accessToken);
       localStorage.setItem("isProfileCompleted", "true");
@@ -44,6 +48,7 @@ const CompleteProfile = () => {
           "Unable to save your profile. Please try again."
       );
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   };

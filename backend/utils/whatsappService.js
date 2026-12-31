@@ -75,15 +75,18 @@ const sendComplaintRegisteredWhatsApp = async (details) => {
         signal: AbortSignal.timeout(10000),
       }
     );
-    const responseBody = await response.json();
+    const responseBody = await response.json().catch(() => null);
 
     if (!response.ok) {
       const message =
-        responseBody.error?.message || `Meta WhatsApp API returned ${response.status}`;
-      throw new Error(message);
+        responseBody?.error?.message || `Meta WhatsApp API returned ${response.status}`;
+      throw Object.assign(new Error(message), {
+        retryable: response.status === 429 || response.status >= 500,
+      });
     }
 
-    const messageId = responseBody.messages?.[0]?.id;
+    const messageId = responseBody?.messages?.[0]?.id;
+    if (!messageId) throw new Error("Missing WhatsApp message ID");
     await recordWhatsAppNotification({
       recipient: payload.to,
       event: "Complaint registered",
@@ -111,7 +114,8 @@ const sendComplaintRegisteredWhatsApp = async (details) => {
     }).catch((historyError) => {
       console.error("Unable to record failed WhatsApp notification:", historyError.message);
     });
-    return { success: false, error: error.message };
+    const retryable = error.retryable || error.name === "TimeoutError" || error instanceof TypeError;
+    return { success: false, error: error.message, ...(retryable && { retryable: true }) };
   }
 };
 

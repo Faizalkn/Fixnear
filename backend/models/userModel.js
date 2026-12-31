@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 const userschema = new mongoose.Schema(
   {
+    notificationDue: { type: Date, select: false, index: { sparse: true } },
+    notificationAttempts: { type: Number, select: false },
     role: {
       type: String,
       enum: ["USER"],

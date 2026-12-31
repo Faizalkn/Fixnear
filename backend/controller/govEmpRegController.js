@@ -1,8 +1,7 @@
-const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
+const { timed } = require("../utils/requestTiming");
+const { checkRegistration } = require("../utils/registration");
 const governmentEmployeeModel = require('../models/govEmployeeModel');
 const { DEPARTMENTS } = require("../config/issueRouting");
-const { sendEmployeeRegistrationEmail } = require("../utils/emailService");
 
 const empRegPostData = async (req, res, next) => {
   try {
@@ -115,52 +114,30 @@ const empRegPostData = async (req, res, next) => {
       error.statusCode = 400;
       throw error;
     }
-      const normalizedEmail = email.trim().toLowerCase();
-      const existingUser = await governmentEmployeeModel.findOne({
-        $or: [{ email: normalizedEmail }, { phone: String(phone) }],
-      });
-      if (existingUser) {
-        const error = new Error(
-          existingUser.email === normalizedEmail
-            ? "Email already exists"
-            : "Phone number already exists"
-        );
-        error.statusCode = 409;
-        throw error;
-      }
-      const hashedPassword = await bcrypt.hash(password, 10);
-      const createdEmployee = await governmentEmployeeModel.create({
-    name: name,
-    email: normalizedEmail,
-    phone: phone,
-    employeeId: employeeId,
-    department: normalizedDepartment,
-    designation: designation,
-    office: office,
-    serviceArea: serviceArea,
-    profilepic: profilepic,
-    idproof:idproof,
-    password: hashedPassword
-});
-void sendEmployeeRegistrationEmail({
-  to: createdEmployee.email,
-  name: createdEmployee.name,
-  email: createdEmployee.email,
-  employeeId: createdEmployee.employeeId,
-  department: createdEmployee.department,
-  registrationDate: new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-  }).format(createdEmployee.createdAt),
-}).catch((error) => console.error("Email notification failed:", error.message));
+    const normalizedEmail = email.trim().toLowerCase();
 
-return res.status(201).json({
-    success: true,
-    message: "Government employee registered successfully. Awaiting admin verification."
-});
-
-
-    }
-  catch (error) {
+    const hashedPassword = await checkRegistration(
+      req, governmentEmployeeModel, normalizedEmail, String(phone), password
+    );
+    await timed(req, "insert", () => governmentEmployeeModel.create({
+      notificationDue: new Date(),
+      name,
+      email: normalizedEmail,
+      phone,
+      employeeId,
+      department: normalizedDepartment,
+      designation,
+      office,
+      serviceArea,
+      profilepic,
+      idproof,
+      password: hashedPassword
+    }));
+    return res.status(201).json({
+      success: true,
+      message: "Government employee registered successfully. Awaiting admin verification."
+    });
+  } catch (error) {
     next(error);
   }
 };

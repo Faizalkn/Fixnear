@@ -8,6 +8,10 @@ const {
 
 const reportIssueSchema = new mongoose.Schema(
   {
+    notificationDue: { type: Date, select: false, index: { sparse: true } },
+    notificationAttempts: { type: Number, select: false },
+    emailComplete: { type: Boolean, select: false },
+    whatsappComplete: { type: Boolean, select: false },
     // User who reported the issue
     userId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -199,6 +203,8 @@ const reportIssueSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+reportIssueSchema.index({ category: 1, latitude: 1, longitude: 1 });
 
 const ReportIssue = mongoose.model(
   "ReportIssue",

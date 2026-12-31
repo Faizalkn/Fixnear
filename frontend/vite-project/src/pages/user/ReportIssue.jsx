@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../config";
 import {
   MapContainer,
@@ -72,6 +72,8 @@ const ReportIssue = () => {
 
   const [images, setImages] = useState([]);
   const [mapSearch, setMapSearch] = useState("");
+  const [locating, setLocating] = useState(false);
+  const inFlight = useRef(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -144,7 +146,7 @@ const ReportIssue = () => {
       return;
     }
 
-    setLoading(true);
+    setLocating(true);
 
     navigator.geolocation.getCurrentPosition(
       (result) => {
@@ -153,11 +155,11 @@ const ReportIssue = () => {
           result.coords.longitude
         );
 
-        setLoading(false);
+        setLocating(false);
       },
       () => {
         alert("Unable to access your location.");
-        setLoading(false);
+        setLocating(false);
       },
       {
         enableHighAccuracy: true,
@@ -172,7 +174,8 @@ const ReportIssue = () => {
 
     try {
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(mapSearch)}`
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(mapSearch)}`,
+        { signal: AbortSignal.timeout(10000) }
       );
 
       if (!response.ok) {
@@ -190,7 +193,7 @@ const ReportIssue = () => {
         Number(results[0].lat),
         Number(results[0].lon)
       );
-    } catch (error) {
+    } catch {
       alert("Unable to search location. Please try again.");
     }
   };
@@ -214,6 +217,7 @@ const ReportIssue = () => {
   // Submit issue
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (locating || inFlight.current) return;
 
     const lat = Number(formData.latitude);
     const lng = Number(formData.longitude);
@@ -246,9 +250,10 @@ const ReportIssue = () => {
       return;
     }
 
+    inFlight.current = true;
     setLoading(true);
     try {
-      const response = await apiClient.post("/api/report", data);
+      const response = await apiClient.post("/api/report", data, { timeout: 180000 });
 
       alert(response.data.message || "Issue reported successfully.");
       resetForm();
@@ -258,6 +263,7 @@ const ReportIssue = () => {
         "Unable to submit the issue. Please try again."
       );
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   };
@@ -514,9 +520,9 @@ const ReportIssue = () => {
                   type="button"
                   className="current-location-btn"
                   onClick={getCurrentLocation}
-                  disabled={loading}
+                  disabled={loading || locating}
                 >
-                  {loading
+                  {locating
                     ? "Getting Location..."
                     : "⌖ Use Current Location"}
                 </button>
@@ -586,7 +592,7 @@ const ReportIssue = () => {
             type="submit"
             className="submit-report-btn"
             disabled={
-              loading ||
+              loading || locating ||
               routingLoading ||
               !!routingError ||
               issueCategories.length === 0

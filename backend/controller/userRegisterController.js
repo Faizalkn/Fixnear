@@ -1,6 +1,6 @@
-const bcrypt=require('bcrypt')
+const { timed } = require("../utils/requestTiming");
+const { checkRegistration } = require("../utils/registration");
 const userModel = require('../models/userModel')
-const { sendWelcomeEmail } = require("../utils/emailService");
 
 
 const registerPostData = async(req,res,next)=>{
@@ -75,37 +75,27 @@ if (password.length < 8) {
       throw error;
     }
 
-const existingUser = await userModel.findOne({
-  $or: [{ email: email.toLowerCase() }, { phone: Number(phone) }],
-});
-if (existingUser) {
-  const error = new Error(
-    existingUser.email === email.toLowerCase()
-      ? "Email already exists"
-      : "Phone number already exists"
-  );
-      error.statusCode = 409;
-      throw error;
-    }
 
-const hashedPassword = await bcrypt.hash(password, 10);
-const createdUser = await userModel.create({
-  name,
-  address,
-  state,
-  district,
-  village,
-  city,
-  pincode,
-  profilepic,
-  idproof,
-  phone,
-  email: email.toLowerCase(),
-  password: hashedPassword,
-  whatsappNotificationsOptIn: whatsappOptIn === true || whatsappOptIn === "true",
-})
-sendWelcomeEmail(createdUser);
-return res.status(201).json({
+    const hashedPassword = await checkRegistration(
+      req, userModel, email.toLowerCase(), Number(phone), password
+    );
+    await timed(req, "insert", () => userModel.create({
+      notificationDue: new Date(),
+      name,
+      address,
+      state,
+      district,
+      village,
+      city,
+      pincode,
+      profilepic,
+      idproof,
+      phone,
+      email: email.toLowerCase(),
+      password: hashedPassword,
+      whatsappNotificationsOptIn: whatsappOptIn === true || whatsappOptIn === "true",
+    }));
+    return res.status(201).json({
       success: true,
       message: "Registration successful"
     });

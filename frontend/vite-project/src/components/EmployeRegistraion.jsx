@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import "../EmployeeRegistration.css";
@@ -23,6 +23,8 @@ export default function EmployeRegistraion() {
 	const [formData, setFormData] = useState(
 		Object.fromEntries(fields.map(({ name }) => [name, ""])),
 	);
+	const inFlight = useRef(false);
+	const [loading, setLoading] = useState(false);
 	const [submitted, setSubmitted] = useState(false);
 	const [submitError, setSubmitError] = useState("");
 	const [profilePic, setProfilePic] = useState(null);
@@ -75,6 +77,9 @@ export default function EmployeRegistraion() {
 
 	async function handleSubmit(event) {
 		event.preventDefault();
+		if (inFlight.current) return;
+		inFlight.current = true;
+		setLoading(true);
 		setSubmitted(false);
 		setSubmitError("");
 		try {
@@ -94,7 +99,7 @@ export default function EmployeRegistraion() {
 			});
 			uploadData.append("profilepic", profilePic);
 			uploadData.append("idproof", idProof);
-			await axios.post(`${API_BASE_URL}/api/employeereg`, uploadData);
+			await axios.post(`${API_BASE_URL}/api/employeereg`, uploadData, { timeout: 180000 });
 			setSubmitted(true);
 			setFormData(Object.fromEntries(fields.map(({ name }) => [name, ""])));
 			setProfilePic(null);
@@ -103,6 +108,9 @@ export default function EmployeRegistraion() {
 			event.target.reset();
 		} catch (error) {
 			setSubmitError(error.response?.data?.message || "Unable to register employee. Please try again.");
+		} finally {
+			inFlight.current = false;
+			setLoading(false);
 		}
 	}
 
@@ -239,7 +247,7 @@ export default function EmployeRegistraion() {
 					<button
 						className="registration-submit"
 						type="submit"
-						disabled={routingLoading || !!routingError || departments.length === 0}
+						disabled={loading || routingLoading || !!routingError || departments.length === 0}
 					>
 						Register employee
 					</button>

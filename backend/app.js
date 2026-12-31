@@ -9,6 +9,7 @@ const mongoose = require("mongoose")
 const { startOverdueEscalation } = require("./utils/overdueEscalation")
 const http = require("http")
 const { initializeSocket } = require("./config/socket")
+const { startNotificationQueue } = require("./utils/notificationQueue")
 const app = express()
 const port = process.env.PORT || 5000
 let overdueEscalationTimer = null
@@ -38,7 +39,10 @@ initializeSocket(server, frontendOrigin)
 
 const startServer = async () => {
   try {
+    const start = performance.now()
     await connectdb()
+    console.info("MongoDB startup ms", Math.round(performance.now() - start))
+    startNotificationQueue()
     startEscalationWorker()
     server.listen(port, () => {
       console.log("server is connected", port)

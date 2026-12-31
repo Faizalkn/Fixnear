@@ -3,6 +3,8 @@ const { DEPARTMENTS } = require("../config/issueRouting");
 
 const governmentEmployeeSchema = new mongoose.Schema(
   {
+    notificationDue: { type: Date, select: false, index: { sparse: true } },
+    notificationAttempts: { type: Number, select: false },
     role: {
     type: String,
     enum: ["GOVERNMENT_EMPLOYEE"],
