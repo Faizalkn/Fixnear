@@ -42,12 +42,14 @@ apiClient.interceptors.response.use(
     }
 
     originalRequest._retry = true;
+    const previousToken = localStorage.getItem("accessToken");
 
     try {
       if (!refreshRequest) {
         refreshRequest = axios
           .post(`${API_BASE_URL}/api/refresh`, null, {
             withCredentials: true,
+            timeout: 90000,
           })
           .then((response) => response.data.accessToken)
           .finally(() => {
@@ -56,15 +58,26 @@ apiClient.interceptors.response.use(
       }
 
       const accessToken = await refreshRequest;
+      if (!accessToken) throw new Error("Missing refreshed access token");
+      const currentToken = localStorage.getItem("accessToken");
+      if (currentToken !== previousToken && currentToken !== accessToken) {
+        return Promise.reject(error);
+      }
       localStorage.setItem("accessToken", accessToken);
       connectSocket();
       originalRequest.headers.Authorization = `Bearer ${accessToken}`;
       return apiClient(originalRequest);
     } catch (refreshError) {
+      // A cold start, timeout or temporary outage does not invalidate a session.
+      if (refreshError.response?.status !== 401 ||
+          localStorage.getItem("accessToken") !== previousToken) {
+        return Promise.reject(refreshError);
+      }
       localStorage.removeItem("accessToken");
       localStorage.removeItem("role");
       localStorage.removeItem("name");
       localStorage.removeItem("userId");
+      localStorage.removeItem("isProfileCompleted");
       return Promise.reject(refreshError);
     }
   }

@@ -1,5 +1,6 @@
 const express = require('express')
 const router = express.Router()
+const { checkSessionOrigin } = require("../utils/refreshCookie")
 const { requestTiming, measureUpload } = require("../utils/requestTiming")
 const { notifyAfterResponse } = require("../utils/notificationQueue")
 const User = require("../models/userModel")
@@ -65,6 +66,7 @@ router.route('/employeereg').post(
         { name: 'idproof', maxCount: 1 },
     ])),
     empRegPostData)
+router.post(['/login', '/google-login', '/refresh', '/logout'], checkSessionOrigin)
 router.route('/login').post(loginPostData)
 router.route('/google-login').post(requestTiming, notifyAfterResponse(User), googleLogin)
 router.route('/userprofile/complete').post(

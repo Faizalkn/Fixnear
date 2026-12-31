@@ -9,6 +9,7 @@ const Session = require("../models/sessionModel");
 const AdminActivity = require("../models/adminActivityModel");
 const User = require("../models/userModel");
 const createAuthSession = require("../utils/createAuthSession");
+const { refreshCookieOptions } = require("../utils/refreshCookie");
 
 const loginPostData = async (req, res, next) => {
   try {
@@ -244,12 +245,7 @@ const logoutPostData = async (req, res, next) => {
       }
     }
 
-    res.clearCookie("refreshToken", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-    });
+    res.clearCookie("refreshToken", refreshCookieOptions());
 
     return res.status(200).json({ success: true, message: "Logged out" });
   } catch (error) {

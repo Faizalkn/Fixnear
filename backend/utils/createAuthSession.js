@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const Session = require("../models/sessionModel");
+const { refreshCookieOptions } = require("./refreshCookie");
 
 const createAuthSession = async (account, res) => {
   const sessionId = crypto.randomUUID();
@@ -36,11 +37,8 @@ const createAuthSession = async (account, res) => {
   });
 
   res.cookie("refreshToken", refreshToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    ...refreshCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: "/",
   });
 
   return accessToken;

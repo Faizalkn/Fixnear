@@ -20,7 +20,7 @@ const startEscalationWorker = () => {
 }
 mongoose.connection.on("connected", startEscalationWorker)
 
-const frontendOrigin = process.env.FRONTEND_URL || "http://localhost:5173"
+const { frontendOrigin } = require("./utils/refreshCookie")
 app.use(cors({
         origin: frontendOrigin,
         credentials: true,
