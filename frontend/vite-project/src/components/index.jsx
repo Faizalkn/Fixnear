@@ -99,7 +99,7 @@ function Home() {
           <div className="home-hero-image">
             <img
               src={workerCartoon}
-              alt="Two cheerful construction workers beside a roadwork barrier"
+              alt="A resident reports a pothole through FixNear as a road worker repairs it"
             />
             <div className="home-image-overlay" />
             <div className="home-location-card">
